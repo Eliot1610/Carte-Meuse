@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jours de chasse autour de Bonzée</title>
+<title>Chasse et VTT autour de Bonzée</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -87,6 +87,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 .ctx text{fill:var(--mute);font-weight:600}
 .lot{fill:var(--lot);fill-opacity:.12;stroke:var(--lot);stroke-width:1.4;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
 #map.photo .lot{fill:#ffffff;fill-opacity:.08;stroke:#c8f5d0}
+.vtt .lot:not(.h){fill-opacity:.05}
 .lot.h{fill:var(--hunt);fill-opacity:.45;stroke:var(--hunt);stroke-width:2.2}
 #map.photo .lot.h{fill:var(--hunt);fill-opacity:.5;stroke:#ff4d5e}
 .lot:hover{fill-opacity:.3}
@@ -104,15 +105,16 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 </head>
 <body>
 <header class="top">
-  <h1>Jours de chasse autour de Bonzée</h1>
-  <p>Choisis un jour : les lots ONF chassés en battue apparaissent en rouge, les autres battues signalées en orange. Les forêts domaniales à 30 km de Bonzée-en-Woëvre, plus le Morthomme, saison 2026-2027.</p>
+  <h1>Chasse et VTT autour de Bonzée</h1>
+  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales à 20 km de Bonzée et secteur de Douaumont, saison 2026-2027.</p>
 </header>
 
 <div class="app">
   <div class="mapbox">
     <svg id="map" role="img" aria-label="Carte des lots de chasse des forêts domaniales, lots chassés le jour choisi en rouge"></svg>
     <div class="bm" role="radiogroup" aria-label="Fond de carte">
-      <label><input type="radio" name="bm" value="plan" checked>Plan IGN</label>
+      <label><input type="radio" name="bm" value="vtt" checked>VTT</label>
+      <label><input type="radio" name="bm" value="plan">Plan IGN</label>
       <label><input type="radio" name="bm" value="photo">Photo</label>
       <label><input type="radio" name="bm" value="simple">Simple</label>
     </div>
@@ -151,12 +153,17 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
       <div class="items" id="forests"></div>
     </section>
     <section>
+      <h2>Vélo</h2>
+      <div class="items"><label><input type="checkbox" id="ovl" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés <b>Waymarked Trails</b></label></div>
+      <p class="muted">Fond « VTT » : chemins et sentiers d'OpenStreetMap (CyclOSM), avec la difficulté VTT quand elle est renseignée. Les circuits balisés s'affichent par-dessus n'importe quel fond.</p>
+    </section>
+    <section>
       <h2>Légende</h2>
       <ul class="legend">
         <li><span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span>Lot chassé le jour choisi</li>
         <li><span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span>Lot non chassé ce jour</li>
         <li><span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span>Autre battue signalée (commune entière, zone approximative)</li>
-        <li><span class="sw" style="border:2px dashed #1f4fd6;border-radius:50%"></span>Cercle de 30 km autour de Bonzée</li>
+        <li><span class="sw" style="border:2px dashed #1f4fd6;border-radius:50%"></span>Cercle de 20 km autour de Bonzée</li>
         <li><span class="sw" style="border:1px dashed #9aa3a8"></span>Limite communale</li>
       </ul>
     </section>
@@ -165,12 +172,13 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 
 <section class="band wrap notes">
   <h2>Sources et limites</h2>
-  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : toutes celles que l'ONF situe à 30 km ou moins de Bonzée-en-Woëvre, plus le Morthomme (38 km). Marcaulieu (27 km) n'a pas encore publié son calendrier ; il s'ajoutera tout seul à sa parution. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
+  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : celles que l'ONF situe à 20 km ou moins de Bonzée (Amblonville, Les Éparges, Sommedieue, Ranzières, La Montagne, Verdun) ; la forêt de Verdun couvre aussi le secteur de Douaumont. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
   <p><b>Dates indicatives</b> : l'ONF précise qu'elles peuvent évoluer en cours de saison. Avant une sortie en forêt, vérifie le calendrier à jour sur le site de l'ONF : <span id="onfl"></span>.</p>
   <p><b>Mise à jour</b> : un robot relit chaque nuit le calendrier de l'ONF et met la carte à jour si une date a changé.</p>
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
   <p><b>Ce qui n'y figure pas</b> : les battues non signalées, la chasse individuelle (approche, affût) et les lots d'autres forêts domaniales. Une zone sans couleur n'est donc pas une garantie d'absence de chasse.</p>
-  <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; limites communales IGN Admin Express.</p>
+  <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; fond VTT CyclOSM et circuits VTT balisés Waymarked Trails, tous deux tirés d'OpenStreetMap (© contributeurs OpenStreetMap) ; limites communales IGN Admin Express.</p>
+  <p><b>Vélo en forêt</b> : un chemin tracé sur le fond VTT n'est pas forcément ouvert aux vélos. En forêt domaniale, la circulation est libre sur les routes et chemins, sauf panneau contraire ; les jours de battue, respecte les panneaux « chasse en cours » même sur un lot affiché en vert.</p>
 </section>
 
 <script>
@@ -202,11 +210,11 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const DAYS=[...BYDAY.keys()].sort();
   const DMIN=(DAYS[0]||'2026-09-01').slice(0,8)+'01',DMAX=DAYS.length&&DAYS[DAYS.length-1]>'2027-03-31'?DAYS[DAYS.length-1]:'2027-03-31';
   document.getElementById('day').min=DMIN;document.getElementById('day').max=DMAX;
-  const G={};['tiles','com','lots','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));
+  const G={};['tiles','com','lots','ovl','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));G.ovl.style.pointerEvents='none';G.ovl.style.opacity='.9';
   G.ctx.setAttribute('text-anchor','middle');G.ctx.classList.add('ctx');G.ltx.setAttribute('text-anchor','middle');G.ltx.classList.add('ltx');
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
-  const BZ=D.com.find(c=>c.n==='Bonzée');
-  if(BZ){const r=30000/Math.cos(49.1*Math.PI/180)/P0.s;const gz=el('g',{},svg);G.com.after(gz);
+  const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
+  if(BZ){const r=D.bz[2];const gz=el('g',{},svg);G.com.after(gz);
     el('circle',{cx:BZ.x,cy:BZ.y,r,style:'fill:none;stroke:#1f4fd6;stroke-width:1.6;stroke-dasharray:10 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
@@ -224,17 +232,23 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const ODR=new Map();
   // tuiles IGN en direct
   const tileM=z=>2*W2/2**z;let base='plan';const liveG={};const made=new Set();
-  const WMTS={photo:['ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',19],plan:['GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png',18]};
-  function drawTiles(){if(base==='simple'){G.tiles.classList.add('hide');return;}G.tiles.classList.remove('hide');
-    const mpp=P0.s/K;const [lay,f,zmax]=WMTS[base];let z=Math.round(Math.log2(2*W2/(256*mpp)));z=Math.max(8,Math.min(zmax,z));
-    const key=base+z;for(const kk in liveG)if(kk!==key){liveG[kk].remove();delete liveG[kk];for(const id of [...made])if(id.startsWith(kk+'_'))made.delete(id);}
-    if(!liveG[key])liveG[key]=el('g',{},G.tiles);
+  const ign=(l,f)=>(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=${f}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+  const SRC={photo:[ign('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),19],plan:[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),18],
+    vtt:[(z,x,y)=>`https://${'abc'[(x+y)%3]}.tile-cyclosm.openstreetmap.fr/cyclosm/${z}/${x}/${y}.png`,19],
+    ovl:[(z,x,y)=>`https://tile.waymarkedtrails.org/mtb/${z}/${x}/${y}.png`,17]};
+  const ovlG={};const ovlIn=document.getElementById('ovl');
+  function drawTiles(){drawLayer(base==='simple'?null:base,G.tiles,liveG);drawLayer(ovlIn.checked?'ovl':null,G.ovl,ovlG);}
+  function drawLayer(name,grp,store){if(!name){grp.classList.add('hide');return;}grp.classList.remove('hide');
+    const mpp=P0.s/K;const [url,zmax]=SRC[name];let z=Math.round(Math.log2(2*W2/(256*mpp)));z=Math.max(8,Math.min(zmax,z));
+    const key=name+z;for(const kk in store)if(kk!==key){store[kk].remove();delete store[kk];for(const id of [...made])if(id.startsWith(kk+'_'))made.delete(id);}
+    if(!store[key])store[key]=el('g',{},grp);
     const s=tileM(z),n=2**z;const x0=Math.floor((V[0]*P0.s+P0.mx0+W2)/s),x1=Math.floor(((V[0]+V[2])*P0.s+P0.mx0+W2)/s);
     const y0=Math.floor((W2-(P0.my1-V[1]*P0.s))/s),y1=Math.floor((W2-(P0.my1-(V[1]+V[3])*P0.s))/s);
     if((x1-x0+1)*(y1-y0+1)>500)return;
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
-      el('image',{href:`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${lay}&STYLE=normal&FORMAT=${f}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`,x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.05,height:s/P0.s+.05,preserveAspectRatio:'none'},liveG[key]);}}
-  function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');G.ctx.classList.toggle('hide',b==='plan');document.getElementById('attr').textContent=b==='plan'?'Plan IGN © IGN – Géoplateforme · données chasse ONF':b==='photo'?'Orthophoto © IGN – Géoplateforme · données chasse ONF':'Limites © IGN · données chasse ONF';drawTiles();}
+      el('image',{href:url(z,x,y),x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.05,height:s/P0.s+.05,preserveAspectRatio:'none'},store[key]);}}
+  ovlIn.addEventListener('change',drawTiles);
+  function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');svg.classList.toggle('vtt',b==='vtt');G.ctx.classList.toggle('hide',b==='plan'||b==='vtt');document.getElementById('attr').textContent=(b==='plan'?'Plan IGN © IGN – Géoplateforme':b==='photo'?'Orthophoto © IGN – Géoplateforme':b==='vtt'?'CyclOSM · © contributeurs OpenStreetMap':'Limites © IGN')+' · circuits VTT Waymarked Trails (OSM) · chasse ONF';drawTiles();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
   const setVB=()=>{svg.setAttribute('viewBox',V.join(' '));K=Math.min(svg.clientWidth/V[2],svg.clientHeight/V[3])||1;
     G.ctx.setAttribute('font-size',(12/K).toFixed(2));G.ctx.setAttribute('stroke-width',(3/K).toFixed(2));
@@ -328,7 +342,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   document.getElementById('zout').onclick=()=>zoomAt(1.5,...mid());
   document.getElementById('zres').onclick=()=>zoomTo(...V0);
   card.innerHTML='<h2>Lot</h2><p class="muted">Clique sur un lot de la carte : sa fiche donne toutes ses dates de battue de la saison.</p>';
-  zoomTo(...V0);setBase('plan');render();
+  zoomTo(...V0);setBase('vtt');render();
 });
 }
 </script>
