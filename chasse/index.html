@@ -16,7 +16,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,san
 .top{text-align:center;padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
 h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
 .top p{margin:0 auto;max-width:900px;color:var(--mute);font-size:15px}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);height:calc(100vh - 92px);min-height:560px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);height:calc(100vh - var(--hh,92px));min-height:560px}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.mapbox{height:70vh}}
 .mapbox{position:relative;border-right:1px solid var(--rule);min-height:0;overflow:hidden}
 #map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;background:var(--land)}
@@ -111,13 +111,22 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 .fl li{margin:6px 0;list-style:none;display:flex;gap:6px;align-items:flex-start}
 .fl{padding-left:0!important}
 .dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:6px}
+details.grp{border-top:1px solid var(--rule)}
+details.grp summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700;font-size:15px}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary::after{content:"▸";margin-left:auto;color:var(--mute);transition:transform .15s}
+details.grp[open] summary::after{transform:rotate(90deg)}
+details.grp .items{padding:0 0 8px 26px}
+#map.off-hunt .lot.h,#map.off-hunt .ltx text.lt.h,#map.off-free .lot:not(.h),#map.off-free .ltx text.lt:not(.h),#map.off-oth .goth,#map.off-ltx .ltx text.lt,
+#map.off-c-vert .c-vert,#map.off-c-bleu .c-bleu,#map.off-c-rouge .c-rouge,#map.off-c-noir .c-noir,#map.off-c-liaison .c-liaison,#map.off-s-roz .s-roz,#map.off-s-tb .s-tb,
+#map.off-gpx .trk,#map.off-c30 .c30,#map.off-bz .bz,#map.off-com .com,#map.off-ctx .ctx text{display:none}
 .hide{display:none}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Chasse et VTT autour de Bonzée</h1>
-  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales autour de Bonzée (20 et 30 km), Douaumont, Spincourt et le Morthomme, saison 2026-2027.</p>
+  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales à 30 km autour de Bonzée, Spincourt et le Morthomme, circuits VTT officiels du secteur, saison 2026-2027.</p>
 </header>
 
 <div class="app">
@@ -157,36 +166,46 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
         <div class="calg" id="calg"></div>
       </div>
     </section>
+    <section>
+      <h2>Couches</h2>
+      <div id="layers">
+      <details class="grp" open><summary><input type="checkbox" class="all" aria-label="Tout : Chasse"> Chasse</summary><div class="items">
+        <label><input type="checkbox" data-off="hunt" checked> <span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span> Lots en battue le jour choisi</label>
+        <label><input type="checkbox" data-off="free" checked> <span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span> Lots sans battue ce jour</label>
+        <label><input type="checkbox" data-off="oth" checked> <span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span> Autres battues signalées (commune entière)</label>
+        <label><input type="checkbox" data-off="ltx" checked> <span class="sw" style="border:1px solid var(--line);font-size:10px"></span> Noms des lots</label>
+      </div></details>
+      <details class="grp" open><summary><input type="checkbox" class="all" aria-label="Tout : Circuits VTT officiels (FFC)"> Circuits VTT officiels (FFC)</summary><div class="items">
+        <label><input type="checkbox" data-off="c-vert" checked> <span class="sw" style="background:#2e9d3a;height:5px"></span> Circuits verts (très faciles)</label>
+        <label><input type="checkbox" data-off="c-bleu" checked> <span class="sw" style="background:#1f6fd6;height:5px"></span> Circuits bleus (faciles)</label>
+        <label><input type="checkbox" data-off="c-rouge" checked> <span class="sw" style="background:#d81b1b;height:5px"></span> Circuits rouges (difficiles)</label>
+        <label><input type="checkbox" data-off="c-noir" checked> <span class="sw" style="background:#111;height:5px"></span> Circuits noirs (très difficiles)</label>
+        <label><input type="checkbox" data-off="c-liaison" checked> <span class="sw" style="background:#8a8a8a;height:5px"></span> Liaisons entre circuits</label>
+        <label><input type="checkbox" data-off="s-roz" checked> <span class="sw" style="border:2px solid #555;border-radius:50%;width:14px"></span> Site du Rozelier (Verdun, Dieue)</label>
+        <label><input type="checkbox" data-off="s-tb" checked> <span class="sw" style="border:2px solid #555;border-radius:50%;width:14px"></span> Site des Têtes Brûlées (Saint-Mihiel, Vigneulles)</label>
+      </div></details>
+      <details class="grp" open><summary><input type="checkbox" class="all" aria-label="Tout : Autres traces"> Autres traces</summary><div class="items">
+        <label><input type="checkbox" class="ovk" data-k="mtb" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés OpenStreetMap</label>
+        <label><input type="checkbox" data-off="gpx" checked> <span class="sw" style="background:#1f4fd6;height:5px"></span> Mes traces GPX</label>
+      </div></details>
+      <details class="grp"><summary><input type="checkbox" class="all" aria-label="Tout : Repères"> Repères</summary><div class="items">
+        <label><input type="checkbox" data-off="c30" checked> <span class="sw" style="border:2px dotted #1f4fd680;border-radius:50%"></span> Cercle de 30 km autour de Bonzée</label>
+        <label><input type="checkbox" data-off="bz" checked> <span class="sw" style="background:#1f4fd6;border-radius:50%;width:12px;height:12px"></span> Bonzée</label>
+        <label><input type="checkbox" data-off="com" checked> <span class="sw" style="border:1px dashed #9aa3a8"></span> Limites communales</label>
+        <label><input type="checkbox" data-off="ctx" checked> <span class="sw" style="border:1px solid var(--line)"></span> Noms des communes (fonds Simple et Photo)</label>
+      </div></details>
+      <details class="grp"><summary><input type="checkbox" class="all" aria-label="Toutes les forêts"> Forêts domaniales</summary><div class="items" id="forests"></div></details>
+      </div>
+    </section>
     <section class="daylist" id="daylist" aria-live="polite"></section>
     <section id="ffclist"></section>
     <section id="card"></section>
     <section>
-      <h2>Forêts</h2>
-      <div class="items" id="forests"></div>
-    </section>
-    <section>
-      <h2>Vélo</h2>
-      <div class="items">
-        <label><input type="checkbox" id="ffcin" checked> <span class="sw" style="background:linear-gradient(90deg,#2e9d3a 25%,#1f6fd6 25% 50%,#d81b1b 50% 75%,#111 75%);height:5px"></span> Circuits officiels FFC (Le Rozelier, Les Éparges)</label>
-        <label><input type="checkbox" class="ovk" data-k="mtb" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés</label>
-      </div>
-      <label class="f" for="gpx" style="display:block;font-weight:700;margin:10px 0 4px">Ta trace GPX</label>
-      <input type="file" id="gpx" accept=".gpx,application/gpx+xml" multiple style="font:15px Overpass,sans-serif;max-width:100%">
+      <h2>Mes traces GPX</h2>
+      <input type="file" id="gpx" accept=".gpx,application/gpx+xml" multiple style="font:15px Overpass,sans-serif;max-width:100%" aria-label="Charger une trace GPX">
       <div id="gpxmsg" class="muted" aria-live="polite" style="margin-top:6px"></div>
-      
-      <p class="muted" id="trkhint">Charge une trace téléchargée (UtagawaVTT, Komoot, ta montre…) : elle s'affiche sur la carte et tu vois tout de suite si elle traverse un lot en battue le jour choisi. Tes traces restent enregistrées sur cet appareil pour la prochaine fois ; rien n'est envoyé.</p>
-      <p class="muted">Pour trouver des traces : <a href="https://www.utagawavtt.com/randonnee-vtt-gps-results/region/Meuse-55" target="_blank" rel="noopener">UtagawaVTT (Meuse)</a>, <a href="https://www.komoot.com/fr-fr/guide/962000/rando-vtt-et-circuits-autour-de-les-eparges" target="_blank" rel="noopener">Komoot (autour des Éparges)</a>. Télécharge le GPX sur le site puis charge-le ici.</p>
-      <p class="muted">Fond « VTT » : chemins et sentiers d'OpenStreetMap (CyclOSM), avec la difficulté VTT quand elle est renseignée. Les circuits VTT balisés s'affichent par-dessus n'importe quel fond.</p>
-    </section>
-    <section>
-      <h2>Légende</h2>
-      <ul class="legend">
-        <li><span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span>Lot chassé le jour choisi</li>
-        <li><span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span>Lot non chassé ce jour</li>
-        <li><span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span>Autre battue signalée (commune entière, zone approximative)</li>
-        <li><span class="sw" style="border:2px dotted #1f4fd680;border-radius:50%"></span>Cercle de 30 km autour de Bonzée</li>
-        <li><span class="sw" style="border:1px dashed #9aa3a8"></span>Limite communale</li>
-      </ul>
+      <p class="muted">Charge une trace téléchargée (UtagawaVTT, Komoot, ta montre…) : elle s'affiche sur la carte et tu vois tout de suite si elle traverse un lot en battue le jour choisi. Tes traces restent enregistrées sur cet appareil ; rien n'est envoyé.</p>
+      <p class="muted">Pour trouver des traces : <a href="https://www.utagawavtt.com/randonnee-vtt-gps-results/region/Meuse-55" target="_blank" rel="noopener">UtagawaVTT (Meuse)</a>, <a href="https://www.komoot.com/fr-fr/guide/962000/rando-vtt-et-circuits-autour-de-les-eparges" target="_blank" rel="noopener">Komoot (autour des Éparges)</a>.</p>
     </section>
   </aside>
 </div>
@@ -199,11 +218,12 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
   <p><b>Ce qui n'y figure pas</b> : les battues non signalées, la chasse individuelle (approche, affût) et les lots d'autres forêts domaniales. Une zone sans couleur n'est donc pas une garantie d'absence de chasse.</p>
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; fond VTT CyclOSM et circuits VTT balisés Waymarked Trails, tous deux tirés d'OpenStreetMap (© contributeurs OpenStreetMap) ; limites communales IGN Admin Express.</p>
-  <p><b>Circuits officiels</b> : tracés de l'Espace VTT FFC Verdun – Le Rozelier (12 circuits, départs de l'aérodrome du Rozelier et de Dieue-sur-Meuse) et du circuit 19 des Éparges, publiés par la Fédération française de cyclisme sur rando.geotrek.fr. Aucun circuit officiel n'y est publié autour de Douaumont : pour ce secteur, charge ta propre trace GPX.</p>
+  <p><b>Circuits officiels</b> : tous les circuits VTT labellisés publiés par la Fédération française de cyclisme (rando.geotrek.fr) dans le secteur : Espace VTT FFC Verdun – Le Rozelier (12 circuits, départs de l'aérodrome du Rozelier et de Dieue-sur-Meuse) et site VTT FFC des Têtes Brûlées (20 circuits et 3 liaisons autour de Saint-Mihiel, Vigneulles et Les Éparges). Les lots traversés sont calculés sur les tracés. Aucun circuit officiel n'y est publié autour de Douaumont : pour ce secteur, charge ta propre trace GPX.</p>
   <p><b>Vélo en forêt</b> : un chemin tracé sur le fond VTT n'est pas forcément ouvert aux vélos. En forêt domaniale, la circulation est libre sur les routes et chemins, sauf panneau contraire ; les jours de battue, respecte les panneaux « chasse en cours » même sur un lot affiché en vert.</p>
 </section>
 
 <script>
+{const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('.top').offsetHeight+'px');hh();addEventListener('resize',hh);}
 {
 const NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,22 +258,25 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
   if(BZ){const r=D.bz[2];const gz=el('g',{},svg);G.com.after(gz);
-    el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
-    G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
-    const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
+    el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,class:'c30',style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
+    G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,class:'bz',style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
+    const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',class:'bz',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
   const LP=D.lots.map((l,i)=>el('path',{d:l.p,class:'lot','data-i':i},G.lots));
-  const LT=D.lots.map((l,i)=>{const t=el('text',{x:l.x,y:l.y},G.ltx);t.textContent=(l.f==='Les Éparges'?'Éparges':l.f)+' '+l.n.replace('lot ','');return t;});
+  const LT=D.lots.map((l,i)=>{const t=el('text',{x:l.x,y:l.y,class:'lt'},G.ltx);t.textContent=(l.f==='Les Éparges'?'Éparges':l.f)+' '+l.n.replace('lot ','');return t;});
   // circuits officiels FFC
-  const FE=FFC.map((c,i)=>{el('polyline',{points:c.p,class:'ffcb'},G.ffc);return el('polyline',{points:c.p,class:'ffc','data-f':i,style:'stroke:'+c.c},G.ffc);});
-  const ffcIn=document.getElementById('ffcin');ffcIn.addEventListener('change',()=>{G.ffc.classList.toggle('hide',!ffcIn.checked);document.getElementById('ffclist').classList.toggle('hide',!ffcIn.checked);});
+  const sk=c=>c.site==='Le Rozelier'?'s-roz':'s-tb';
+  FFC.forEach(c=>{const n=c.p.split(/[ ,]/).map(Number);for(let i=0;i<n.length;i+=2){const x=n[i],y=n[i+1];if(x<V0[0]){V0[2]+=V0[0]-x+500;V0[0]=x-500;}if(y<V0[1]){V0[3]+=V0[1]-y+500;V0[1]=y-500;}if(x>V0[0]+V0[2]-500)V0[2]=x-V0[0]+500;if(y>V0[1]+V0[3]-500)V0[3]=y-V0[1]+500;}});
+  const FE=FFC.map((c,i)=>{el('polyline',{points:c.p,class:`ffcb c-${c.col} ${sk(c)}`},G.ffc);return el('polyline',{points:c.p,class:`ffc c-${c.col} ${sk(c)}`,'data-f':i,style:'stroke:'+c.c},G.ffc);});
   const ffcBB=c=>{const n=c.p.split(/[ ,]/).map(Number);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<n.length;i+=2){x0=Math.min(x0,n[i]);x1=Math.max(x1,n[i]);y0=Math.min(y0,n[i+1]);y1=Math.max(y1,n[i+1]);}return [x0,y0,x1,y1];};
   function ffcRender(hs){const box=document.getElementById('ffclist');if(!FFC.length){box.innerHTML='';return;}
-    let free=0;const li=FFC.map((c,i)=>{const hit=c.lots.filter(k=>hs.has(k));FE[i].classList.toggle('x',hit.length>0);if(!hit.length)free++;
-      return `<li><span class="dot" style="background:${c.c}"></span><div><button class="lnk" data-ffc="${i}">${esc(c.n)}</button> <span class="ha">${fmt(c.km,1)} km · D+ ${c.dp} m</span><br><span class="${hit.length?'warn':'okk'}" style="font-size:13px">${hit.length?'traverse un lot en battue ('+hit.map(k=>esc(D.lots[k].f+' '+D.lots[k].n.replace('lot ',''))).join(', ')+')':'aucun lot ONF en battue sur le tracé'}</span></div></li>`;}).join('');
-    box.innerHTML=`<h2>Circuits VTT officiels ce jour</h2><p class="muted">${free} circuit${free>1?'s':''} sur ${FFC.length} sans lot ONF en battue le ${esc(shortD(DAY).replace(/\.$/,''))}. Les circuits touchés passent en pointillés sur la carte.</p><ul class="fl">${li}</ul>`;}
+    let free=0;const bySite={};const li=FFC.map((c,i)=>{const hit=c.lots.filter(k=>hs.has(k));FE[i].classList.toggle('x',hit.length>0);if(!hit.length)free++;
+      return `<li><span class="dot" style="background:${c.c}"></span><div><button class="lnk" data-ffc="${i}">${esc(c.n)}</button> <span class="ha">${fmt(c.km,1)} km · D+ ${c.dp} m</span><br><span class="${hit.length?'warn':'okk'}" style="font-size:13px">${hit.length?'traverse un lot en battue ('+hit.map(k=>esc(D.lots[k].f+' '+D.lots[k].n.replace('lot ',''))).join(', ')+')':'aucun lot ONF en battue sur le tracé'}</span></div></li>`;}).map((h,i)=>{const st=FFC[i].site;(bySite[st]=bySite[st]||{h:[],f:0,n:0});bySite[st].h.push(h);bySite[st].n++;if(!FFC[i].lots.some(k=>hs.has(k)))bySite[st].f++;return h;});
+    const SN={'Le Rozelier':'Espace VTT FFC Verdun – Le Rozelier','Têtes Brûlées':'Site VTT FFC des Têtes Brûlées (Saint-Mihiel, Vigneulles)'};
+    box.innerHTML=`<h2>Circuits VTT officiels ce jour</h2><p class="muted">${free} circuit${free>1?'s':''} sur ${FFC.length} sans lot ONF en battue le ${esc(shortD(DAY).replace(/\.$/,''))}. Les circuits touchés passent en pointillés sur la carte.</p>`+
+      Object.keys(bySite).map((st,k)=>`<details class="grp"${k===0?' open':''}><summary>${esc(SN[st]||st)} <span class="ha" style="font-weight:600">${bySite[st].f}/${bySite[st].n} libres</span></summary><ul class="fl">${bySite[st].h.join('')}</ul></details>`).join('');}
   function showFfc(i,zoom){const c=FFC[i];FE.forEach(e=>e.classList.remove('on'));FE[i].classList.add('on');G.ffc.appendChild(FE[i]);
     const hs=new Set((BYDAY.get(DAY)||[]).filter(k=>shown.has(D.lots[k].f)));const hit=c.lots.filter(k=>hs.has(k));
-    card.innerHTML=`<h3>${esc(c.n)}</h3><p class="k">${esc(c.site)} · circuit ${esc(c.col)} · ${fmt(c.km,1)} km · D+ ${c.dp} m</p>
+    card.innerHTML=`<h3>${esc(c.n)}</h3><p class="k">${esc(c.site==='Le Rozelier'?'Espace VTT FFC Verdun – Le Rozelier':'Site VTT FFC des Têtes Brûlées')} · ${c.col==='liaison'?'liaison':'circuit '+esc(c.col)} · ${fmt(c.km,1)} km · D+ ${c.dp} m</p>
       <p><span class="status ${hit.length?'y':'n'}">${hit.length?'Battue sur le tracé':'Pas de battue ONF sur le tracé'} le ${esc(shortD(DAY))}</span></p>`+
       (c.lots.length?`<p class="k">Lots ONF traversés par le circuit</p><ul>${c.lots.map(k=>`<li>${esc(D.lots[k].f)}, ${esc(D.lots[k].n)}${hs.has(k)?' <b class="warn">en battue ce jour</b>':''}</li>`).join('')}</ul>`:'<p class="muted">Le circuit ne traverse aucune forêt domaniale suivie ici.</p>')+
       `<p class="muted">Tracé officiel publié par la Fédération française de cyclisme (rando.geotrek.fr). Balisage sur le terrain aux couleurs du circuit.</p>`;
@@ -291,7 +314,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const OBYDAY=new Map();OTH.forEach((o,k)=>o.d.forEach(d=>{if(!OBYDAY.has(d))OBYDAY.set(d,[]);OBYDAY.get(d).push(k);}));
   const defs=el('defs',{},svg);const pat=el('pattern',{id:'hz',width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
   el('rect',{width:12,height:12,fill:'#e07b00','fill-opacity':.08},pat);el('line',{x1:0,y1:0,x2:0,y2:12,stroke:'#e07b00','stroke-width':4,'stroke-opacity':.55},pat);
-  const GO=el('g',{},svg);svg.insertBefore(GO,G.lots);
+  const GO=el('g',{class:'goth'},svg);svg.insertBefore(GO,G.lots);
   const ODR=new Map();
   // tuiles IGN en direct
   const tileM=z=>2*W2/2**z;let base='plan';const liveG={};const made=new Set();
@@ -325,7 +348,13 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   // forêts
   const fbox=document.getElementById('forests');const shown=new Set(FOR);
   fbox.innerHTML=FOR.map(f=>{const ls=D.lots.filter(l=>l.f===f);return `<label><input type="checkbox" data-f="${esc(f)}" checked> ${esc(f)} <b>${ls.length} lot${ls.length>1?'s':''}, ${fmt(ls.reduce((a,l)=>a+l.ha,0))} ha</b></label>`;}).join('');
-  fbox.addEventListener('change',e=>{const f=e.target.dataset.f;e.target.checked?shown.add(f):shown.delete(f);render();});
+  fbox.addEventListener('change',e=>{const f=e.target.dataset.f;if(f===undefined)return;e.target.checked?shown.add(f):shown.delete(f);render();});
+  const LAY=document.getElementById('layers');
+  const syncAll=()=>LAY.querySelectorAll('details.grp').forEach(d=>{const cs=[...d.querySelectorAll('.items input')];const n=cs.filter(c=>c.checked).length;const a=d.querySelector('.all');a.checked=n===cs.length;a.indeterminate=n>0&&n<cs.length;});
+  LAY.addEventListener('click',e=>{if(e.target.classList.contains('all'))e.stopPropagation();});
+  LAY.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('all')){t.closest('details').querySelectorAll('.items input').forEach(c=>{if(c.checked!==t.checked){c.checked=t.checked;c.dispatchEvent(new Event('change',{bubbles:true}));}});}
+    else if(t.dataset.off)svg.classList.toggle('off-'+t.dataset.off,!t.checked);syncAll();});
+  syncAll();
   // jour
   const dayIn=document.getElementById('day');const badge=document.getElementById('badge');const today=iso(new Date());
   let DAY=today<DMIN?DAYS[0]:today>DMAX?DAYS[DAYS.length-1]:today;let calM=DAY.slice(0,7);let selLot=null;
