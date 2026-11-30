@@ -100,6 +100,10 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 .oth.on{stroke:var(--sel);stroke-width:3.4}
 .calg button.o::after{content:"";position:absolute;left:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#e07b00}
 .fresh{font-size:13px;color:var(--mute);margin:8px 0 0}
+.trk{fill:none;stroke:#1f4fd6;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.trk.bad{stroke:#7b00c9}
+.warn{color:var(--hunt);font-weight:700}
+.okk{color:var(--lot);font-weight:700}
 .hide{display:none}
 </style>
 </head>
@@ -155,6 +159,10 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
     <section>
       <h2>Vélo</h2>
       <div class="items"><label><input type="checkbox" id="ovl" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés <b>Waymarked Trails</b></label></div>
+      <label class="f" for="gpx" style="display:block;font-weight:700;margin:10px 0 4px">Ta trace GPX</label>
+      <input type="file" id="gpx" accept=".gpx,application/gpx+xml" multiple style="font:15px Overpass,sans-serif;max-width:100%">
+      <div id="gpxmsg" class="muted" aria-live="polite" style="margin-top:6px"></div>
+      <p class="muted">Charge une trace téléchargée (UtagawaVTT, Komoot, ta montre…) : elle s'affiche sur la carte et tu vois tout de suite si elle traverse un lot en battue le jour choisi. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
       <p class="muted">Fond « VTT » : chemins et sentiers d'OpenStreetMap (CyclOSM), avec la difficulté VTT quand elle est renseignée. Les circuits balisés s'affichent par-dessus n'importe quel fond.</p>
     </section>
     <section>
@@ -210,7 +218,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const DAYS=[...BYDAY.keys()].sort();
   const DMIN=(DAYS[0]||'2026-09-01').slice(0,8)+'01',DMAX=DAYS.length&&DAYS[DAYS.length-1]>'2027-03-31'?DAYS[DAYS.length-1]:'2027-03-31';
   document.getElementById('day').min=DMIN;document.getElementById('day').max=DMAX;
-  const G={};['tiles','com','lots','ovl','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));G.ovl.style.pointerEvents='none';G.ovl.style.opacity='.9';
+  const G={};['tiles','com','lots','ovl','trk','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));G.ovl.style.pointerEvents='none';G.ovl.style.opacity='.9';
   G.ctx.setAttribute('text-anchor','middle');G.ctx.classList.add('ctx');G.ltx.setAttribute('text-anchor','middle');G.ltx.classList.add('ltx');
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
@@ -220,6 +228,26 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
   const LP=D.lots.map((l,i)=>el('path',{d:l.p,class:'lot','data-i':i},G.lots));
   const LT=D.lots.map((l,i)=>{const t=el('text',{x:l.x,y:l.y},G.ltx);t.textContent=(l.f==='Les Éparges'?'Éparges':l.f)+' '+l.n.replace('lot ','');return t;});
+  // traces GPX (lues dans le navigateur, rien n'est envoyé)
+  const ringsOf=p=>p.slice(1,-1).split('ZM').map(r=>r.split(' ').map(t=>t.split(',').map(Number)));
+  const LR=D.lots.map(l=>({rs:ringsOf(l.p),bb:l.bb}));
+  const pip=(x,y,rs)=>{let ins=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;};
+  const TRK=[];
+  const proj=(lon,lat)=>{const mx=lon*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];};
+  function trkCheck(){const msg=document.getElementById('gpxmsg');if(!TRK.length){msg.textContent='';return;}
+    const hs=new Set((BYDAY.get(DAY)||[]).filter(i=>shown.has(D.lots[i].f)));
+    msg.innerHTML=TRK.map(t=>{const hit=new Set();for(const [x,y] of t.pts)for(const i of hs){const b=LR[i].bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,LR[i].rs))hit.add(i);}
+      t.el.classList.toggle('bad',hit.size>0);
+      return `<p style="margin:4px 0"><b>${esc(t.name)}</b> (${fmt(t.km,1)} km) : `+(hit.size?`<span class="warn">traverse ${hit.size} lot${hit.size>1?'s':''} en battue ce jour</span> (${[...hit].map(i=>esc(D.lots[i].f+' '+D.lots[i].n)).join(', ')})`:'<span class="okk">ne traverse aucun lot ONF en battue ce jour</span>')+'</p>';}).join('')+'<button class="lnk" id="gpxclr">Effacer les traces</button>';}
+  document.getElementById('gpx').addEventListener('change',async e=>{for(const f of e.target.files){const xml=new DOMParser().parseFromString(await f.text(),'application/xml');
+      const pts=[...xml.querySelectorAll('trkpt,rtept')].map(p=>proj(+p.getAttribute('lon'),+p.getAttribute('lat'))).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+      if(pts.length<2){document.getElementById('gpxmsg').textContent=`${f.name} : aucun point lisible.`;continue;}
+      let km=0;for(let i=1;i<pts.length;i++)km+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])*P0.s*Math.cos(49.1*Math.PI/180)/1000;
+      const el2=el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'trk'},G.trk);
+      TRK.push({name:(xml.querySelector('trk>name,rte>name,metadata>name')?.textContent||f.name).trim(),pts,km,el:el2});
+      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);zoomTo(Math.min(...xs)-50,Math.min(...ys)-50,Math.max(...xs)-Math.min(...xs)+100,Math.max(...ys)-Math.min(...ys)+100);}
+    e.target.value='';trkCheck();});
+  document.getElementById('gpxmsg').addEventListener('click',e=>{if(e.target.id==='gpxclr'){TRK.forEach(t=>t.el.remove());TRK.length=0;trkCheck();}});
   // autres battues (fichier autres.csv)
   const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
   const COMI=new Map(D.com.map((c,i)=>[nrm(c.n),i]));
@@ -281,7 +309,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
       Object.keys(by).sort((a,b)=>a.localeCompare(b,'fr')).map(f=>`<p class="f">Forêt ${esc(deF(f))}</p><ul>`+by[f].sort((a,b)=>D.lots[a].n.localeCompare(D.lots[b].n,'fr',{numeric:true})).map(i=>`<li><button class="lnk" data-lot="${i}">${esc(D.lots[i].n)}</button> <span class="ha">${fmt(D.lots[i].ha)} ha</span></li>`).join('')+'</ul>').join('')
       :'<p class="muted">Aucune battue ONF prévue ce jour dans les forêts affichées.</p>')+
       (os.length?`<p class="f">Autres battues signalées</p><ul>`+os.map(k=>{const o=OTH[k];return `<li>${o.ci!==undefined?`<button class="lnk" data-oc="${o.ci}">${esc(o.com)}</button>`:esc(o.com)+' <span class="ha">(commune hors carte)</span>'}${o.pr?' · '+esc(o.pr):''}${o.org?` <span class="ha">${esc(o.org)}</span>`:''}</li>`;}).join('')+'</ul>':'');
-    drawCal();if(selLot!==null)showLot(selLot,false);}
+    drawCal();trkCheck();if(selLot!==null)showLot(selLot,false);}
   const setDay=s=>{if(!s)return;DAY=s<DMIN?DMIN:s>DMAX?DMAX:s;calM=DAY.slice(0,7);render();};
   dayIn.addEventListener('change',()=>setDay(dayIn.value));
   document.getElementById('dprev').onclick=()=>setDay(addD(DAY,-1));
