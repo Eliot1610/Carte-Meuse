@@ -24,7 +24,9 @@ h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4
 .top p{margin:0 auto;max-width:900px;color:var(--mute);font-size:15px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);height:calc(100vh - 92px);min-height:560px}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.mapbox{height:72vh}}
-.mapbox{position:relative;border-right:1px solid var(--rule);min-height:0;overflow:hidden}
+.mapbox{position:relative;border-right:1px solid var(--rule);min-height:0;overflow:hidden;overflow:clip;background:var(--out);contain:strict}
+@media(max-width:900px){.mapbox{contain:layout paint}}
+#mapw{position:absolute;left:-25%;top:-25%;width:150%;height:150%;transform-origin:0 0;will-change:transform}
 #map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;background:var(--out)}
 #map.drag{cursor:grabbing}
 .side{overflow-y:auto;min-height:0;padding:18px 20px 40px}
@@ -137,7 +139,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 
 <div class="app">
   <div class="mapbox">
-    <svg id="map" role="img" aria-label="Carte de la Meuse et de ses abords avec les zonages environnementaux, paysagers et le cadastre"></svg>
+    <div id="mapw"><svg id="map" role="img" aria-label="Carte de la Meuse et de ses abords avec les zonages environnementaux, paysagers et le cadastre"></svg></div>
     <div class="bm" role="radiogroup" aria-label="Fond de carte">
       <label><input type="radio" name="bm" value="simple" checked>Simple</label>
       <label><input type="radio" name="bm" value="plan">Plan IGN</label>
@@ -246,6 +248,10 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('maj').textContent=D.maj;
   const P0=D.proj;
   const V0=D.vb.slice();let V=V0.slice();let K=1;
+  // vue : V = ce que l'on voit (cible) ; RV = viewBox réellement dessiné. Pendant un geste, la carte déjà dessinée est simplement décalée/agrandie (transform CSS, sans recalcul), puis redessinée une fois le geste posé.
+  const mapw=svg.parentElement,mapbox=mapw.parentElement;let CW=1,CH=1,VW=1,VH=1,F=1.5,RV=null,lastK=0;
+  const measure=()=>{CW=svg.clientWidth||1;CH=svg.clientHeight||1;VW=mapbox.clientWidth||1;VH=mapbox.clientHeight||1;F=CW/VW;};
+  const visW=()=>V[2]/F;
   const toLL=(x,y)=>{const mx=x*P0.s+P0.mx0,my=P0.my1-y*P0.s;return [mx/R*180/Math.PI,(2*Math.atan(Math.exp(my/R))-Math.PI/2)*180/Math.PI];};
   const gpLink=(x,y,z)=>{const [lon,lat]=toLL(x,y);return `https://www.geoportail.gouv.fr/carte?c=${lon.toFixed(5)},${lat.toFixed(5)}&z=${z}&l0=ORTHOIMAGERY.ORTHOPHOTOS::GEOPORTAIL:OGC:WMTS(1)&l1=CADASTRALPARCELS.PARCELLAIRE_EXPRESS::GEOPORTAIL:OGC:WMTS(1)&permalink=yes`;};
   const defs=el('defs',{},svg);
@@ -324,30 +330,41 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     zEls.forEach((p,i)=>p.classList.toggle('hide',!ks.has(Z[i].k)));setVB();}
   const ensureOn=k=>{const i=[...layersBox.querySelectorAll('.items input')].find(x=>x.dataset.keys.split(',').includes(k));if(i&&!i.checked){i.checked=true;syncAll();applyVis();}};
   // cadastre
-  const CAD=new Map(),cadLoading=new Map();const hint=document.getElementById('hint');const CADMAX=140;
+  const CAD=new Map(),cadLoading=new Map(),CADG=new Map();const hint=document.getElementById('hint');const CADMAX=140;
   const T32='0123456789ABCDEFGHIJKLMNOPQRSTUV',K32='abcdefghijklmnopqrstuvwxyzWXYZ@+';
   function decRing(str,ox,oy){const out=[];let v=0,sh=1,px=0,py=0,odd=0;
     for(const ch of str){const k=K32.indexOf(ch);if(k>=0){v+=k*sh;sh*=32;continue;}v+=T32.indexOf(ch)*sh;const d=v%2?-(v+1)/2:v/2;v=0;sh=1;
       if(!odd){px+=d;odd=1;}else{py+=d;odd=0;out.push([(ox+px-P0.mx0)/P0.s,(P0.my1-(oy+py))/P0.s]);}}return out;}
   const bundles=new Map();const getBundle=i=>{if(!bundles.has(i))bundles.set(i,fetch('cb/b'+i+'.json').then(r=>r.json()).catch(e=>{bundles.delete(i);throw e;}));return bundles.get(i);};
   function ensureCommune(code){if(CAD.has(code))return Promise.resolve(CAD.get(code));if(cadLoading.has(code))return cadLoading.get(code);
-    const pr=getBundle(D.cad[code]).then(B=>{const j=B[code];const g=el('g',{},G.cad);const list=j.p.map((r,i)=>{const rings=r[4].split(';').filter(Boolean).map(s=>decRing(s,j.o[0],j.o[1]));
+    const pr=getBundle(D.cad[code]).then(B=>{const j=B[code];const g=el('g',{},G.cad);CADG.set(code,g);const list=j.p.map((r,i)=>{const rings=r[4].split(';').filter(Boolean).map(s=>decRing(s,j.o[0],j.o[1]));
       el('path',{d:rings.map(rg=>'M'+rg.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')+'Z').join(''),class:'parc','data-pc':code+':'+i},g);
       return {s:r[0],n:r[1],ct:r[2],ab:r[3],rings};});CAD.set(code,list);cadLoading.delete(code);return list;}).catch(e=>{cadLoading.delete(code);throw e;});
     cadLoading.set(code,pr);return pr;}
-  function cadUpdate(){const on=lay('cad');const show=on&&V[2]<CADMAX;G.cad.classList.toggle('hide',!show);hint.style.display=on&&!show&&V[2]<420?'block':'none';
-    if(!show)return;for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;if(b[0]>V[0]+V[2]||b[2]<V[0]||b[1]>V[1]+V[3]||b[3]<V[1])continue;ensureCommune(c.c).catch(()=>{});}}
+  function cadUpdate(){const on=lay('cad');const vw=visW();const show=on&&vw<CADMAX;G.cad.classList.toggle('hide',!show);hint.style.display=on&&!show&&vw<420?'block':'none';
+    if(!show)return;for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;const out=b[0]>V[0]+V[2]||b[2]<V[0]||b[1]>V[1]+V[3]||b[3]<V[1];const g=CADG.get(c.c);if(g)g.classList.toggle('hide',out);if(out)continue;ensureCommune(c.c).catch(()=>{});}}
   // vue
-  const setVB=()=>{svg.setAttribute('viewBox',V.join(' '));K=Math.min(svg.clientWidth/V[2],svg.clientHeight/V[3])||1;
+  const norm4=()=>{const ar=CW/CH;let [x,y,w,h]=V;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;V=[cx-w/2,cy-h/2,w,h];};
+  let commitT=0,raf=0,lastCommit=0;
+  const setVB=()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(commitT);commitT=0;norm4();mapw.style.transform='';svg.setAttribute('viewBox',V.map(v=>+v.toFixed(3)).join(' '));RV=V.slice();lastCommit=performance.now();K=CW/V[2]||1;
+    if(K!==lastK){lastK=K;
     G.txt.setAttribute('font-size',(13/K).toFixed(2));G.txt.setAttribute('stroke-width',(3/K).toFixed(2));
-    for(const c of G.dot.children)c.setAttribute('r',(3.2/K).toFixed(2));G.dot.setAttribute('stroke-width',(1/K).toFixed(2));G.dot.style.stroke='var(--land)';
-    for(const c of G.wind.children){c.setAttribute('r',(3.4/K).toFixed(2));c.setAttribute('stroke-width',(1.2/K).toFixed(2));}
+    const rd=(3.2/K).toFixed(2);for(const c of G.dot.children)c.setAttribute('r',rd);G.dot.setAttribute('stroke-width',(1/K).toFixed(2));G.dot.style.stroke='var(--land)';
+    const rw=(3.4/K).toFixed(2),sw=(1.2/K).toFixed(2);for(const c of G.wind.children){c.setAttribute('r',rw);c.setAttribute('stroke-width',sw);}
     pat.setAttribute('width',(7/K).toFixed(2));pat.setAttribute('height',(7/K).toFixed(2));pat.firstChild.setAttribute('y2',(7/K).toFixed(2));pat.firstChild.style.strokeWidth=(1.3/K).toFixed(2);
     G.ctx.setAttribute('font-size',(11/K).toFixed(2));G.ctx.setAttribute('stroke-width',(3/K).toFixed(2));
-    G.etx.setAttribute('font-size',(14/K).toFixed(2));G.dlab.setAttribute('font-size',(15/K).toFixed(2));G.dlab.setAttribute('stroke-width',(4/K).toFixed(2));G.etx.setAttribute('stroke-width',(3.5/K).toFixed(2));
-    const w=V[2]*Math.max(1,(svg.clientWidth/svg.clientHeight)/(V[2]/V[3]));
+    G.etx.setAttribute('font-size',(14/K).toFixed(2));G.dlab.setAttribute('font-size',(15/K).toFixed(2));G.dlab.setAttribute('stroke-width',(4/K).toFixed(2));G.etx.setAttribute('stroke-width',(3.5/K).toFixed(2));}
+    const w=visW();
     G.ctx.classList.toggle('hide',w>320);G.dlab.classList.toggle('hide',w<250);G.txt.classList.toggle('hide',w<=320);G.etx.classList.toggle('hide',w>1100||w<60||!lay('epci'));
     drawTiles();cadUpdate();};
+  // pendant un geste : on décale l'image déjà dessinée (rapide), on redessine quand le geste se pose
+  const frame=()=>{raf=0;if(!RV)return setVB();norm4();const s=RV[2]/V[2],k=CW/RV[2];
+    const tx=s*k*(RV[0]-V[0]),ty=s*k*(RV[1]-V[1]);
+    const mx=(CW-VW)/2,my=(CH-VH)/2;const far=s>1.8||tx>mx||ty>my||tx+s*CW<CW-mx||ty+s*CH<CH-my;
+    if(far||performance.now()-lastCommit>700){setVB();return;}
+    mapw.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(5)})`;
+    clearTimeout(commitT);commitT=setTimeout(()=>{if(!drag&&!pinch)setVB();else commitT=0;},160);};
+  const moveView=()=>{if(!raf)raf=requestAnimationFrame(frame);};
   // géométrie
   const ringCache=new WeakMap();
   function rings(o){if(ringCache.has(o))return ringCache.get(o);const rs=[];let bb=[1e9,1e9,-1e9,-1e9];
@@ -363,7 +380,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const centroid=rs=>{let a=0,cx=0,cy=0;const r=rs[0];for(let i=0,j=r.length-1;i<r.length;j=i++){const f=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=f;cx+=(r[j][0]+r[i][0])*f;cy+=(r[j][1]+r[i][1])*f;}
     return a?[cx/(3*a),cy/(3*a)]:r[0];};
   const gmAt=(x,y)=>{const band=D.gm.find(g=>g.band&&pip(x,y,rings(g).rs));return band||D.gm.find(g=>!g.band&&pip(x,y,rings(g).rs));};
-  setVB();new ResizeObserver(setVB).observe(svg);syncAll();applyVis();
+  measure();setVB();new ResizeObserver(()=>{const c=[V[0]+V[2]/2,V[1]+V[3]/2],vw=visW();measure();V=[c[0]-vw*F/2,c[1]-vw*CH/VW/2,vw*F,vw*CH/VW];setVB();}).observe(mapbox);syncAll();applyVis();
   // fiches
   let copyText='';
   const acts=(x,y,z)=>`<div class="acts"><button id="copy">Copier le résumé</button><a class="gp" href="${esc(gpLink(x,y,z))}" target="_blank" rel="noopener">Voir sur Géoportail (photo HD + cadastre)</a></div>`;
@@ -465,23 +482,23 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const i=list.findIndex(p=>(p.ab?p.ab+' ':'')+p.s===ps.value&&p.n===num);
     if(i<0){pmsg.textContent=`Pas de parcelle n° ${num} en section ${ps.value}.`;return;}
     const b=bbOf(list[i].rings);const w=Math.max(b[2]-b[0],3),h=Math.max(b[3]-b[1],3);ensureOn('cad');zoomTo(b[0]-w*2,b[1]-h*2,w*5,h*5);
-    if(V[2]>=CADMAX)zoomTo(b[0]+w/2-CADMAX*.4,b[1]+h/2-CADMAX*.4,CADMAX*.8,CADMAX*.8);
-    showParc(pCode,i);pmsg.textContent='Parcelle localisée.';if(window.innerWidth<900)svg.scrollIntoView({behavior:'smooth'});}
+    if(visW()>=CADMAX){const ar=VW/VH||1,cw=CADMAX*.75,ch=cw/ar;zoomTo(b[0]+w/2-cw/2,b[1]+h/2-ch/2,cw,ch);}
+    showParc(pCode,i);pmsg.textContent='Parcelle localisée.';if(window.innerWidth<900)mapbox.scrollIntoView({behavior:'smooth'});}
   pgo.addEventListener('click',locate);pn.addEventListener('keydown',e=>{if(e.key==='Enter')locate();});
   // survol et clic
   let moved=false,drag=null;const pts=new Map();let pinch=null;
   const nameOf=d=>{if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
     return d.e?ENS.get(d.e).n:d.e54?E54.get(d.e54).n:d.r?RIV.get(d.r).n:d.z?LAB[Z[+d.z].k]+' – '+Z[+d.z].n:d.w?'Parc éolien '+WIND[+d.w].n:d.c?label(COM.get(d.c)):'';};
   svg.addEventListener('pointermove',ev=>{if(pts.size)return;const s=nameOf(ev.target.dataset);
-    if(s){const r=svg.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
+    if(s){const r=mapbox.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
   svg.addEventListener('click',ev=>{if(moved)return;const d=ev.target.dataset;
     if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.c)showCom(d.c,false);});
   // zoom et déplacement
-  function zoomTo(x,y,w,h){const ar=svg.clientWidth/svg.clientHeight||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;V=[cx-w/2,cy-h/2,w,h];setVB();}
-  function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,LIVE?.4:3),Math.max(V0[2],V0[3]*svg.clientWidth/svg.clientHeight)*1.5),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];setVB();}
-  const toVB=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
-  svg.addEventListener('wheel',ev=>{ev.preventDefault();const p=toVB(ev);zoomAt(ev.deltaY>0?1.2:1/1.2,p.x,p.y);},{passive:false});
+  function zoomTo(x,y,w,h){const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
+  function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,(LIVE?.4:3)*F),Math.max(V0[2],V0[3]*VW/VH)*1.5*F),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];moveView();}
+  const toVB=ev=>{const r=mapbox.getBoundingClientRect();const k=CW/V[2];return {x:V[0]+(ev.clientX-r.left+(CW-VW)/2)/k,y:V[1]+(ev.clientY-r.top+(CH-VH)/2)/k};};
+  svg.addEventListener('wheel',ev=>{ev.preventDefault();const dy=ev.deltaY*(ev.deltaMode===1?33:ev.deltaMode===2?400:1);if(!dy)return;const f=Math.min(1.2,Math.max(1/1.2,Math.exp(dy*0.0018)));const p=toVB(ev);zoomAt(f,p.x,p.y);},{passive:false});
   svg.addEventListener('pointerdown',ev=>{pts.set(ev.pointerId,ev);moved=false;tip.style.display='none';
     if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};drag=null;return;}
     drag={x:ev.clientX,y:ev.clientY,v:V.slice()};});
@@ -489,8 +506,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     if(pinch&&pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
       const m=toVB({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2});zoomAt(pinch.d/d,m.x,m.y);pinch.d=d;moved=true;return;}
     if(!drag)return;const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){moved=true;svg.classList.add('drag');}
-    if(moved){const s=Math.max(V[2]/svg.clientWidth,V[3]/svg.clientHeight);V=[drag.v[0]-dx*s,drag.v[1]-dy*s,V[2],V[3]];setVB();}});
-  const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;drag=null;svg.classList.remove('drag');};
+    if(moved){const s=V[2]/CW;V=[drag.v[0]-dx*s,drag.v[1]-dy*s,V[2],V[3]];moveView();}});
+  const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;drag=null;svg.classList.remove('drag');if(moved&&!pts.size){if(raf){cancelAnimationFrame(raf);raf=0;}setVB();}};
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
   const mid=()=>[V[0]+V[2]/2,V[1]+V[3]/2];
   document.getElementById('zin').onclick=()=>zoomAt(1/1.5,...mid());
@@ -505,7 +522,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     .map(([a,b])=>`<div class="fig1"><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
   document.getElementById('prl').innerHTML=D.pr.slice().sort((a,b)=>b.km2-a.km2).map(p=>`<li><button class="lnk" data-pr="${esc(p.id)}">${esc(p.n)}</button><small>${fmt(p.km2)} km² dans la zone${p.share<95?' · '+p.share+' % du périmètre':''}</small></li>`).join('');
   document.getElementById('prl').addEventListener('click',ev=>{const id=ev.target.dataset.pr;if(!id)return;clearOn();mark(`[data-id="${id}"]`);ensureOn('prp');
-    const p=svg.querySelector(`[data-id="${id}"]`).getBBox();zoomTo(p.x-20,p.y-20,p.width+40,p.height+40);svg.scrollIntoView({behavior:'smooth',block:'center'});});
+    const p=svg.querySelector(`[data-id="${id}"]`).getBBox();zoomTo(p.x-20,p.y-20,p.width+40,p.height+40);mapbox.scrollIntoView({behavior:'smooth',block:'center'});});
   setBase('simple');zoomTo(...V0);
 });
 }
