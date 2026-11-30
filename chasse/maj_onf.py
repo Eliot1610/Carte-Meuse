@@ -31,11 +31,22 @@ FORETS = {
     "Meuse-Benoite-Vaux": "f11884b::jours-chasses-en-foret-domaniale-de-meuse-benoite-vaux",
     "Spincourt": "f48826x::jours-chasses-en-foret-domaniale-de-spincourt",
     "Morthomme": "f11873q::jours-chasses-en-foret-domaniale-du-morthomme",
+    "Gobessart": "f11624b::jours-chasses-en-foret-domaniale-de-gobessart",
+    "Gaumont": "f11681g::jours-chasses-en-foret-domaniale-de-gaumont",
+    "Mortmare": "f10666f::jours-chasses-en-foret-domaniale-de-mortmare",
+    "Liouville": "f11526h::jours-chasses-en-foret-domaniale-de-liouville",
+    "Hauts-de-Mad": "f10943w::jours-chasses-en-foret-domaniale-des-hauts-de-mad",
+    "Apremont": "f11663o::jours-chasses-en-foret-domaniale-dapremont",
+    "Haute-Charrière": "f11667s::jours-chasses-en-foret-domaniale-de-haute-charriere",
+    "Les Koeurs": "f11540v::jours-chasses-en-foret-domaniale-de-les-koeurs",
+    "Camp des Romains": "f49539i::jours-chasses-en-foret-domaniale-du-camp-des-romains",
 }
 NOMS = {"AMBLONVI": "Amblonville", "DEPARGES": "Les Éparges", "MORTHOMM": "Morthomme",
         "DSOMMEDI": "Sommedieue", "DSPINCOU": "Spincourt", "VERDUND": "Verdun",
         "LAPITANC": "La Pitancerie", "DRANZIER": "Ranzières", "MEUSEBEN": "Meuse-Benoite-Vaux",
-        "LAMONTAG": "La Montagne", "PONTOUX": "Pontoux", "DSOUILLY": "Souilly", "HAUDRONV": "Haudronville"}
+        "LAMONTAG": "La Montagne", "PONTOUX": "Pontoux", "DSOUILLY": "Souilly", "HAUDRONV": "Haudronville",
+        "APREMODO": "Apremont", "GAUMONT": "Gaumont", "HTECHARR": "Haute-Charrière", "LIOUVILL": "Liouville",
+        "HAUTS": "Hauts-de-Mad", "MORTMARE": "Mortmare", "GOBESSAR": "Gobessart", "LESKOEUR": "Les Koeurs"}
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
       "Accept-Language": "fr-FR,fr;q=0.9"}
 

@@ -104,6 +104,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 .trk.bad{stroke:#7b00c9}
 .warn{color:var(--hunt);font-weight:700}
 .okk{color:var(--lot);font-weight:700}
+.nocal{fill:url(#hn);stroke:#6b6b6b;stroke-width:1.6;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;cursor:pointer}
+.nocal.on{stroke:var(--sel);stroke-width:3}
+.warn2{color:#b45309;font-weight:700}
 .ffcb{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.9}
 .ffc{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:stroke}
 .ffc.x{stroke-dasharray:6 6;opacity:.55}
@@ -119,14 +122,14 @@ details.grp[open] summary::after{transform:rotate(90deg)}
 details.grp .items{padding:0 0 8px 26px}
 #map.off-hunt .lot.h,#map.off-hunt .ltx text.lt.h,#map.off-free .lot:not(.h),#map.off-free .ltx text.lt:not(.h),#map.off-oth .goth,#map.off-ltx .ltx text.lt,
 #map.off-c-vert .c-vert,#map.off-c-bleu .c-bleu,#map.off-c-rouge .c-rouge,#map.off-c-noir .c-noir,#map.off-c-liaison .c-liaison,#map.off-s-roz .s-roz,#map.off-s-tb .s-tb,
-#map.off-gpx .trk,#map.off-c30 .c30,#map.off-bz .bz,#map.off-com .com,#map.off-ctx .ctx text{display:none}
+#map.off-gpx .trk,#map.off-nocal .nocal,#map.off-c30 .c30,#map.off-bz .bz,#map.off-com .com,#map.off-ctx .ctx text{display:none}
 .hide{display:none}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Chasse et VTT autour de Bonzée</h1>
-  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales à 30 km autour de Bonzée, Spincourt et le Morthomme, circuits VTT officiels du secteur, saison 2026-2027.</p>
+  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales autour de Bonzée, de Verdun à Saint-Mihiel, et circuits VTT officiels du secteur, saison 2026-2027.</p>
 </header>
 
 <div class="app">
@@ -173,6 +176,7 @@ details.grp .items{padding:0 0 8px 26px}
         <label><input type="checkbox" data-off="hunt" checked> <span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span> Lots en battue le jour choisi</label>
         <label><input type="checkbox" data-off="free" checked> <span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span> Lots sans battue ce jour</label>
         <label><input type="checkbox" data-off="oth" checked> <span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span> Autres battues signalées (commune entière)</label>
+        <label><input type="checkbox" data-off="nocal" checked> <span class="sw" style="background:repeating-linear-gradient(-45deg,#6b6b6b88 0 3px,transparent 3px 7px);border:2px dashed #6b6b6b"></span> Forêts domaniales sans calendrier publié</label>
         <label><input type="checkbox" data-off="ltx" checked> <span class="sw" style="border:1px solid var(--line);font-size:10px"></span> Noms des lots</label>
       </div></details>
       <details class="grp" open><summary><input type="checkbox" class="all" aria-label="Tout : Circuits VTT officiels (FFC)"> Circuits VTT officiels (FFC)</summary><div class="items">
@@ -212,7 +216,7 @@ details.grp .items{padding:0 0 8px 26px}
 
 <section class="band wrap notes">
   <h2>Sources et limites</h2>
-  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : toutes celles que l'ONF situe à 30 km ou moins de Bonzée (Amblonville, Les Éparges, Sommedieue, Ranzières, La Montagne, Verdun avec le secteur de Douaumont, Haudronville, Souilly, le Pontoux, La Pitancerie, Meuse-Benoite-Vaux, Spincourt), plus le Morthomme (38 km). Marcaulieu (27 km) n'a pas encore publié son calendrier ; il s'ajoutera tout seul à sa parution. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
+  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : toutes celles que l'ONF situe à 30 km ou moins de Bonzée (Amblonville, Les Éparges, Sommedieue, Ranzières, La Montagne, Verdun avec le secteur de Douaumont, Haudronville, Souilly, le Pontoux, La Pitancerie, Meuse-Benoite-Vaux, Spincourt), plus le Morthomme (38 km), et celles que traversent les circuits VTT officiels autour de Saint-Mihiel et Vigneulles (Apremont, Gaumont, Gobessart, Haute-Charrière, Les Koeurs, Liouville, Mortmare, Hauts-de-Mad). Marcaulieu et le Camp des Romains n'ont pas encore publié leur calendrier : ils sont hachurés en gris et s'ajouteront tout seuls à leur parution. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
   <p><b>Dates indicatives</b> : l'ONF précise qu'elles peuvent évoluer en cours de saison. Avant une sortie en forêt, vérifie le calendrier à jour sur le site de l'ONF : <span id="onfl"></span>.</p>
   <p><b>Mise à jour</b> : un robot relit chaque nuit le calendrier de l'ONF et met la carte à jour si une date a changé.</p>
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
@@ -231,8 +235,8 @@ const fmt=(n,d=0)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});
 const svg=document.getElementById('map'),tip=document.getElementById('tip'),card=document.getElementById('card');
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const R=6378137,W2=Math.PI*R;
-const ONF={'Ranzières':'f11659k::jours-chasses-en-foret-domaniale-de-ranzieres','La Montagne':'f11754b::jours-chasses-en-foret-domaniale-de-la-montagne','Haudronville':'f11850t::jours-chasses-en-foret-domaniale-de-haudronville','Souilly':'f12301c::jours-chasses-en-foret-domaniale-de-souilly','Pontoux':'f12616f::jours-chasses-en-foret-domaniale-du-pontoux','Marcaulieu':'f11546b::jours-chasses-en-foret-domaniale-de-marcaulieu','La Pitancerie':'f11800v::jours-chasses-en-foret-domaniale-de-la-pitancerie','Meuse-Benoite-Vaux':'f11884b::jours-chasses-en-foret-domaniale-de-meuse-benoite-vaux','Amblonville':'f12425w::jours-chasses-en-foret-domaniale-damblonville','Les Éparges':'f12609y::jours-chasses-en-foret-domaniale-des-eparges','Sommedieue':'f24690p::jours-chasses-en-foret-domaniale-de-sommedieue','Verdun':'f12346v::jours-chasses-en-foret-domaniale-de-verdun','Spincourt':'f48826x::jours-chasses-en-foret-domaniale-de-spincourt','Morthomme':'f11873q::jours-chasses-en-foret-domaniale-du-morthomme'};
-const deF=f=>f==='Les Éparges'?'des Éparges':f==='Morthomme'?'du Morthomme':f==='Pontoux'?'du Pontoux':/^[AEIOUÉ]/.test(f)?"d'"+f:'de '+f;
+const ONF={'Gobessart':'f11624b::jours-chasses-en-foret-domaniale-de-gobessart','Gaumont':'f11681g::jours-chasses-en-foret-domaniale-de-gaumont','Mortmare':'f10666f::jours-chasses-en-foret-domaniale-de-mortmare','Liouville':'f11526h::jours-chasses-en-foret-domaniale-de-liouville','Hauts-de-Mad':'f10943w::jours-chasses-en-foret-domaniale-des-hauts-de-mad','Apremont':'f11663o::jours-chasses-en-foret-domaniale-dapremont','Haute-Charrière':'f11667s::jours-chasses-en-foret-domaniale-de-haute-charriere','Les Koeurs':'f11540v::jours-chasses-en-foret-domaniale-de-les-koeurs','Camp des Romains':'f49539i::jours-chasses-en-foret-domaniale-du-camp-des-romains','Ranzières':'f11659k::jours-chasses-en-foret-domaniale-de-ranzieres','La Montagne':'f11754b::jours-chasses-en-foret-domaniale-de-la-montagne','Haudronville':'f11850t::jours-chasses-en-foret-domaniale-de-haudronville','Souilly':'f12301c::jours-chasses-en-foret-domaniale-de-souilly','Pontoux':'f12616f::jours-chasses-en-foret-domaniale-du-pontoux','Marcaulieu':'f11546b::jours-chasses-en-foret-domaniale-de-marcaulieu','La Pitancerie':'f11800v::jours-chasses-en-foret-domaniale-de-la-pitancerie','Meuse-Benoite-Vaux':'f11884b::jours-chasses-en-foret-domaniale-de-meuse-benoite-vaux','Amblonville':'f12425w::jours-chasses-en-foret-domaniale-damblonville','Les Éparges':'f12609y::jours-chasses-en-foret-domaniale-des-eparges','Sommedieue':'f24690p::jours-chasses-en-foret-domaniale-de-sommedieue','Verdun':'f12346v::jours-chasses-en-foret-domaniale-de-verdun','Spincourt':'f48826x::jours-chasses-en-foret-domaniale-de-spincourt','Morthomme':'f11873q::jours-chasses-en-foret-domaniale-du-morthomme'};
+const deF=f=>f==='Les Éparges'?'des Éparges':f==='Les Koeurs'?'des Koeurs':f==='Hauts-de-Mad'?'des Hauts-de-Mad':f==='Camp des Romains'?'du Camp des Romains':f==='Morthomme'?'du Morthomme':f==='Pontoux'?'du Pontoux':/^[AEIOUÉ]/.test(f)?"d'"+f:'de '+f;
 const onfUrl=f=>'https://www.onf.fr/chasse/les-calendriers-de-chasse-en-foret-domaniale/++cc++'+ONF[f]+'.html';
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -261,6 +265,9 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,class:'c30',style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,class:'bz',style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',class:'bz',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
+  {const d2=el('defs',{},svg);const pt=el('pattern',{id:'hn',width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-45)'},d2);el('rect',{width:12,height:12,fill:'#6b6b6b','fill-opacity':.06},pt);el('line',{x1:0,y1:0,x2:0,y2:12,stroke:'#6b6b6b','stroke-width':3,'stroke-opacity':.45},pt);}
+  const NC=(D.nocal||[]).filter(n=>!D.lots.some(l=>l.f===n.f));
+  const NCE=NC.map((n,i)=>el('path',{d:n.p,class:'nocal','data-nc':i},G.lots));
   const LP=D.lots.map((l,i)=>el('path',{d:l.p,class:'lot','data-i':i},G.lots));
   const LT=D.lots.map((l,i)=>{const t=el('text',{x:l.x,y:l.y,class:'lt'},G.ltx);t.textContent=(l.f==='Les Éparges'?'Éparges':l.f)+' '+l.n.replace('lot ','');return t;});
   // circuits officiels FFC
@@ -269,15 +276,17 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const FE=FFC.map((c,i)=>{el('polyline',{points:c.p,class:`ffcb c-${c.col} ${sk(c)}`},G.ffc);return el('polyline',{points:c.p,class:`ffc c-${c.col} ${sk(c)}`,'data-f':i,style:'stroke:'+c.c},G.ffc);});
   const ffcBB=c=>{const n=c.p.split(/[ ,]/).map(Number);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<n.length;i+=2){x0=Math.min(x0,n[i]);x1=Math.max(x1,n[i]);y0=Math.min(y0,n[i+1]);y1=Math.max(y1,n[i+1]);}return [x0,y0,x1,y1];};
   function ffcRender(hs){const box=document.getElementById('ffclist');if(!FFC.length){box.innerHTML='';return;}
-    let free=0;const bySite={};const li=FFC.map((c,i)=>{const hit=c.lots.filter(k=>hs.has(k));FE[i].classList.toggle('x',hit.length>0);if(!hit.length)free++;
-      return `<li><span class="dot" style="background:${c.c}"></span><div><button class="lnk" data-ffc="${i}">${esc(c.n)}</button> <span class="ha">${fmt(c.km,1)} km · D+ ${c.dp} m</span><br><span class="${hit.length?'warn':'okk'}" style="font-size:13px">${hit.length?'traverse un lot en battue ('+hit.map(k=>esc(D.lots[k].f+' '+D.lots[k].n.replace('lot ',''))).join(', ')+')':'aucun lot ONF en battue sur le tracé'}</span></div></li>`;}).map((h,i)=>{const st=FFC[i].site;(bySite[st]=bySite[st]||{h:[],f:0,n:0});bySite[st].h.push(h);bySite[st].n++;if(!FFC[i].lots.some(k=>hs.has(k)))bySite[st].f++;return h;});
+    let free=0;const bySite={};const li=FFC.map((c,i)=>{const hit=c.lots.filter(k=>hs.has(k));FE[i].classList.toggle('x',hit.length>0);if(!hit.length&&!c.nc.length)free++;
+      const ncs=c.nc.map(k=>NC[k].f);const st=hit.length?['warn','traverse un lot en battue ('+hit.map(k=>esc(D.lots[k].f+(D.lots[k].n==='lot unique'?'':' '+D.lots[k].n.replace('lot ','')))).join(', ')+')']:ncs.length?['warn2','pas de battue ONF connue, mais passe en forêt '+ncs.map(f=>esc(deF(f))).join(', ')+' (calendrier pas encore publié)']:['okk','aucun lot ONF en battue sur le tracé'];
+      return `<li><span class="dot" style="background:${c.c}"></span><div><button class="lnk" data-ffc="${i}">${esc(c.n)}</button> <span class="ha">${fmt(c.km,1)} km · D+ ${c.dp} m</span><br><span class="${st[0]}" style="font-size:13px">${st[1]}</span></div></li>`;}).map((h,i)=>{const st=FFC[i].site;(bySite[st]=bySite[st]||{h:[],f:0,n:0});bySite[st].h.push(h);bySite[st].n++;if(!FFC[i].lots.some(k=>hs.has(k))&&!FFC[i].nc.length)bySite[st].f++;return h;});
     const SN={'Le Rozelier':'Espace VTT FFC Verdun – Le Rozelier','Têtes Brûlées':'Site VTT FFC des Têtes Brûlées (Saint-Mihiel, Vigneulles)'};
-    box.innerHTML=`<h2>Circuits VTT officiels ce jour</h2><p class="muted">${free} circuit${free>1?'s':''} sur ${FFC.length} sans lot ONF en battue le ${esc(shortD(DAY).replace(/\.$/,''))}. Les circuits touchés passent en pointillés sur la carte.</p>`+
+    box.innerHTML=`<h2>Circuits VTT officiels ce jour</h2><p class="muted">${free} circuit${free>1?'s':''} sur ${FFC.length} sans battue ONF connue le ${esc(shortD(DAY).replace(/\.$/,''))}. En pointillés sur la carte : les circuits qui traversent un lot en battue.</p>`+
       Object.keys(bySite).map((st,k)=>`<details class="grp"${k===0?' open':''}><summary>${esc(SN[st]||st)} <span class="ha" style="font-weight:600">${bySite[st].f}/${bySite[st].n} libres</span></summary><ul class="fl">${bySite[st].h.join('')}</ul></details>`).join('');}
   function showFfc(i,zoom){const c=FFC[i];FE.forEach(e=>e.classList.remove('on'));FE[i].classList.add('on');G.ffc.appendChild(FE[i]);
     const hs=new Set((BYDAY.get(DAY)||[]).filter(k=>shown.has(D.lots[k].f)));const hit=c.lots.filter(k=>hs.has(k));
     card.innerHTML=`<h3>${esc(c.n)}</h3><p class="k">${esc(c.site==='Le Rozelier'?'Espace VTT FFC Verdun – Le Rozelier':'Site VTT FFC des Têtes Brûlées')} · ${c.col==='liaison'?'liaison':'circuit '+esc(c.col)} · ${fmt(c.km,1)} km · D+ ${c.dp} m</p>
       <p><span class="status ${hit.length?'y':'n'}">${hit.length?'Battue sur le tracé':'Pas de battue ONF sur le tracé'} le ${esc(shortD(DAY))}</span></p>`+
+      (c.nc.length?`<p class="warn2">Passe en forêt ${c.nc.map(k=>esc(deF(NC[k].f))).join(', ')} : calendrier de chasse pas encore publié par l'ONF.</p>`:'')+
       (c.lots.length?`<p class="k">Lots ONF traversés par le circuit</p><ul>${c.lots.map(k=>`<li>${esc(D.lots[k].f)}, ${esc(D.lots[k].n)}${hs.has(k)?' <b class="warn">en battue ce jour</b>':''}</li>`).join('')}</ul>`:'<p class="muted">Le circuit ne traverse aucune forêt domaniale suivie ici.</p>')+
       `<p class="muted">Tracé officiel publié par la Fédération française de cyclisme (rando.geotrek.fr). Balisage sur le terrain aux couleurs du circuit.</p>`;
     copyText=`${c.n} (${c.km} km, D+ ${c.dp} m) : `+(hit.length?'battue sur le tracé le '+shortD(DAY):'pas de battue ONF le '+shortD(DAY))+'.';
@@ -286,7 +295,10 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   // traces GPX (lues dans le navigateur, rien n'est envoyé)
   const ringsOf=p=>p.slice(1,-1).split('ZM').map(r=>r.split(' ').map(t=>t.split(',').map(Number)));
   const LR=D.lots.map(l=>({rs:ringsOf(l.p),bb:l.bb}));
+  const NR=NC.map(n=>({rs:ringsOf(n.p),bb:n.bb}));
   const pip=(x,y,rs)=>{let ins=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;};
+  const hitsOf=(pts,R2)=>{const out=[];R2.forEach((L,i)=>{const b=L.bb;for(const [x,y] of pts){if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,L.rs)){out.push(i);break;}}});return out;};
+  FFC.forEach(c=>{const n=c.p.split(/[ ,]/).map(Number);const pts=[];for(let i=0;i<n.length-2;i+=2){pts.push([n[i],n[i+1]]);const dx=n[i+2]-n[i],dy=n[i+3]-n[i+1],k=Math.ceil(Math.hypot(dx,dy)/3);for(let j=1;j<k;j++)pts.push([n[i]+dx*j/k,n[i+1]+dy*j/k]);}c.lots=hitsOf(pts,LR);c.nc=hitsOf(pts,NR);});
   const TRK=[];const SKEY='chasse-vtt-traces-v1';
   const saveTrk=()=>{try{localStorage.setItem(SKEY,JSON.stringify(TRK.map(t=>({name:t.name,ll:t.ll}))));}catch(_){}};
   function addTrk(name,ll,zoom){const pts=ll.map(([lon,lat])=>proj(lon,lat));if(pts.length<2)return false;
@@ -418,7 +430,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     const oo=ev.target.dataset.o;if(oo!==undefined&&i===undefined){const r=svg.getBoundingClientRect();tip.textContent=`${D.com[+oo].n} · autre battue signalée ce jour`;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-240)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';return;}
     if(i!==undefined){const l=D.lots[+i];const r=svg.getBoundingClientRect();tip.textContent=`${l.f}, ${l.n} · ${l.d.includes(DAY)?'chassé ce jour':'pas de battue ce jour'}`;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-240)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
-  svg.addEventListener('click',ev=>{if(moved)return;const i=ev.target.dataset.i,o=ev.target.dataset.o,f=ev.target.dataset.f;if(f!==undefined)showFfc(+f,false);else if(i!==undefined)showLot(+i,false);else if(o!==undefined)showCom(+o,false);});
+  svg.addEventListener('click',ev=>{if(moved)return;const i=ev.target.dataset.i,o=ev.target.dataset.o,f=ev.target.dataset.f,nc=ev.target.dataset.nc;if(nc!==undefined){const n=NC[+nc];NCE.forEach(e=>e.classList.remove('on'));NCE[+nc].classList.add('on');card.innerHTML=`<h3>${esc(n.n)}</h3><p class="k">${fmt(n.ha)} ha</p><p class="warn2">Calendrier de chasse 2026-2027 pas encore publié par l'ONF.</p><p class="muted">Des battues peuvent quand même avoir lieu. Il s'affichera ici automatiquement dès sa publication. <a href="${onfUrl(n.f)}" target="_blank" rel="noopener">Page ONF</a></p>`;return;}if(f!==undefined)showFfc(+f,false);else if(i!==undefined)showLot(+i,false);else if(o!==undefined)showCom(+o,false);});
   const toVB=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
   svg.addEventListener('wheel',ev=>{ev.preventDefault();const p=toVB(ev);zoomAt(ev.deltaY>0?1.2:1/1.2,p.x,p.y);},{passive:false});
   svg.addEventListener('pointerdown',ev=>{pts.set(ev.pointerId,ev);moved=false;tip.style.display='none';
