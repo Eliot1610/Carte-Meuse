@@ -110,7 +110,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 <body>
 <header class="top">
   <h1>Chasse et VTT autour de Bonzée</h1>
-  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales à 20 km de Bonzée et secteur de Douaumont, saison 2026-2027.</p>
+  <p>Choisis un jour : les lots en battue passent en rouge, les circuits VTT restent visibles pour trouver où rouler sans croiser une chasse. Forêts domaniales autour de Bonzée (20 et 30 km), Douaumont, Spincourt et le Morthomme, saison 2026-2027.</p>
 </header>
 
 <div class="app">
@@ -177,7 +177,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
         <li><span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span>Lot chassé le jour choisi</li>
         <li><span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span>Lot non chassé ce jour</li>
         <li><span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span>Autre battue signalée (commune entière, zone approximative)</li>
-        <li><span class="sw" style="border:2px dashed #1f4fd6;border-radius:50%"></span>Cercle de 20 km autour de Bonzée</li>
+        <li><span class="sw" style="border:2px dashed #1f4fd6;border-radius:50%"></span>Cercles de 20 km (trait plein) et 30 km (pointillé léger) autour de Bonzée</li>
         <li><span class="sw" style="border:1px dashed #9aa3a8"></span>Limite communale</li>
       </ul>
     </section>
@@ -186,7 +186,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 
 <section class="band wrap notes">
   <h2>Sources et limites</h2>
-  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : celles que l'ONF situe à 20 km ou moins de Bonzée (Amblonville, Les Éparges, Sommedieue, Ranzières, La Montagne, Verdun) ; la forêt de Verdun couvre aussi le secteur de Douaumont. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
+  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : toutes celles que l'ONF situe à 30 km ou moins de Bonzée (Amblonville, Les Éparges, Sommedieue, Ranzières, La Montagne, Verdun avec le secteur de Douaumont, Haudronville, Souilly, le Pontoux, La Pitancerie, Meuse-Benoite-Vaux, Spincourt), plus le Morthomme (38 km). Marcaulieu (27 km) n'a pas encore publié son calendrier ; il s'ajoutera tout seul à sa parution. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
   <p><b>Dates indicatives</b> : l'ONF précise qu'elles peuvent évoluer en cours de saison. Avant une sortie en forêt, vérifie le calendrier à jour sur le site de l'ONF : <span id="onfl"></span>.</p>
   <p><b>Mise à jour</b> : un robot relit chaque nuit le calendrier de l'ONF et met la carte à jour si une date a changé.</p>
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
@@ -229,6 +229,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
   if(BZ){const r=D.bz[2];const gz=el('g',{},svg);G.com.after(gz);
+    el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     el('circle',{cx:BZ.x,cy:BZ.y,r,style:'fill:none;stroke:#1f4fd6;stroke-width:1.6;stroke-dasharray:10 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
