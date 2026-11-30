@@ -1,0 +1,7 @@
+# Autres battues (hors forêts domaniales ONF) : une ligne par battue.
+# Colonnes séparées par des points-virgules : date ; commune ; précision ; organisateur
+# Date au format AAAA-MM-JJ. Plusieurs dates possibles, séparées par des virgules.
+# La commune doit être écrite comme sur la carte (les accents et majuscules ne comptent pas).
+# Exemple (retire le # au début pour l'activer) :
+# 2026-12-12,2026-12-26 ; Bonzée ; Bois de la Côte ; ACCA de Bonzée
+date;commune;precision;organisateur
