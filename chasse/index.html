@@ -229,7 +229,7 @@ details.grp .items{padding:0 0 8px 26px}
   <p><b>Ce qui n'y figure pas</b> : les battues non signalées, la chasse individuelle (approche, affût) et les lots d'autres forêts domaniales. Une zone sans couleur n'est donc pas une garantie d'absence de chasse.</p>
   <p><b>Fonds</b> : affichés sur la Lorraine seulement (Meuse, Meurthe-et-Moselle, Moselle, Vosges). Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; fond VTT CyclOSM et circuits VTT balisés Waymarked Trails, tous deux tirés d'OpenStreetMap (© contributeurs OpenStreetMap) ; limites communales IGN Admin Express.</p>
   <p><b>Circuits officiels</b> : tous les circuits VTT labellisés publiés par la Fédération française de cyclisme (rando.geotrek.fr) dans le secteur : Espace VTT FFC Verdun – Le Rozelier (12 circuits, départs de l'aérodrome du Rozelier et de Dieue-sur-Meuse) et site VTT FFC des Têtes Brûlées (20 circuits et 3 liaisons autour de Saint-Mihiel, Vigneulles et Les Éparges). Les lots traversés sont calculés sur les tracés. Aucun circuit officiel n'y est publié autour de Douaumont : pour ce secteur, charge ta propre trace GPX.</p>
-  <p><b>Accès en voiture</b> : itinéraire routier calculé par le service de l'IGN (Géoplateforme), depuis ta position, Bonzée ou un point choisi sur la carte, jusqu'au point de la trace le plus proche accessible en voiture. Ta position sert uniquement à ce calcul.</p>
+  <p><b>Accès en voiture</b> : itinéraire routier calculé par le service de l'IGN (Géoplateforme), depuis ta position, Bonzée ou un point choisi sur la carte, jusqu'au point de la trace le plus proche accessible en voiture. Le trajet suit les grands axes (nationales, départementales, liaisons entre villages) ; les petites routes communales ne servent qu'au départ et à l'arrivée, et les chemins blancs, empierrés ou forestiers sont exclus. Ta position sert uniquement à ce calcul.</p>
   <p><b>Vélo en forêt</b> : un chemin tracé sur le fond VTT n'est pas forcément ouvert aux vélos. En forêt domaniale, la circulation est libre sur les routes et chemins, sauf panneau contraire ; les jours de battue, respecte les panneaux « chasse en cours » même sur un lot affiché en vert.</p>
 </section>
 
@@ -355,22 +355,38 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     const ll=ptsPage.map(p=>toLL(p[0],p[1]));
     const sorted=ll.map(p=>[hav(st.ll,p),p]).sort((a,b)=>a[0]-b[0]);const cand=[];
     for(const [d,p] of sorted){if(cand.every(c=>hav(c,p)>800))cand.push(p);if(cand.length>=4)break;}
-    const url=p=>`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&start=${st.ll[0].toFixed(6)},${st.ll[1].toFixed(6)}&end=${p[0].toFixed(6)},${p[1].toFixed(6)}&profile=car&optimization=fastest&geometryFormat=geojson&getSteps=false&distanceUnit=kilometer&timeUnit=minute`;
-    const res=(await Promise.all(cand.map(p=>fetch(url(p)).then(r=>r.ok?r.json():null).then(j=>j&&{j,p}).catch(()=>null)))).filter(Boolean);
+    // 1) trajet sans chemins (blancs, empierrés, sentiers) ; 2) entre le premier et le dernier tronçon « grande route » (importance 1 à 4 : nationales, départementales, liaisons entre villages), recalcul en interdisant les petites routes communales (importance 5) ; elles ne restent qu'au départ et à l'arrivée
+    const CJ=a=>encodeURIComponent(a.map(c=>JSON.stringify(c)).join('|'));
+    const NOCH=[{constraintType:'banned',key:'importance',operator:'>=',value:6},{constraintType:'banned',key:'nature',operator:'=',value:'route_empierree'},{constraintType:'banned',key:'nature',operator:'=',value:'sentier'}];
+    const BIGC=[{constraintType:'banned',key:'importance',operator:'>=',value:5},{constraintType:'banned',key:'nature',operator:'=',value:'route_empierree'}];
+    const url=(a,b,c)=>`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-pgr&start=${a[0].toFixed(6)},${a[1].toFixed(6)}&end=${b[0].toFixed(6)},${b[1].toFixed(6)}&profile=car&optimization=fastest&geometryFormat=geojson&getSteps=true&waysAttributes=importance&distanceUnit=kilometer&timeUnit=minute&constraints=${CJ(c)}`;
+    const get=(a,b,c)=>fetch(url(a,b,c)).then(r=>r.ok?r.json():null).catch(()=>null);
+    const stepsOf=j=>j.portions.flatMap(p=>p.steps||[]);
+    const isBig=s=>{const v=+((s.attributes||{}).importance);return v>=1&&v<=4;};
+    const sum=(a,k)=>a.reduce((t,s)=>t+(+s[k]||0),0);
+    const geo=a=>a.flatMap(s=>(s.geometry&&s.geometry.coordinates)||[]);
+    async function plan(p){const a=await get(st.ll,p,NOCH);if(!a)return null;const S=stepsOf(a);
+      let i=0;while(i<S.length&&!isBig(S[i]))i++;let k=S.length-1;while(k>=0&&!isBig(S[k]))k--;
+      const one={dist:a.distance,dur:a.duration,co:a.geometry.coordinates,end:a.end,small:0,p,via:null};
+      if(i>k)return one;
+      const head=S.slice(0,i),tail=S.slice(k+1);const Rp=S[i].geometry.coordinates[0],Qp=S[k].geometry.coordinates.at(-1);
+      const m=await get(Rp,Qp,BIGC);if(!m)return one;
+      return {dist:sum(head,'distance')+m.distance+sum(tail,'distance'),dur:sum(head,'duration')+m.duration+sum(tail,'duration'),co:[...geo(head),...m.geometry.coordinates,...geo(tail)],end:a.end,small:sum(tail,'distance'),p,via:Qp};}
+    const res=(await Promise.all(cand.map(plan))).filter(Boolean);
     if(seq!==accSeq)return;
     if(!res.length){box.textContent='Itinéraire indisponible pour le moment (service IGN). Réessaie dans un instant.';return;}
     if(hav(st.ll,sorted[0][1])<300){box.innerHTML='<p class="okk">Tu es déjà sur la trace ou juste à côté.</p>';return;}
-    res.sort((a,b)=>a.j.duration-b.j.duration);const best=res[0];const end=best.j.end.split(',').map(Number);const gap=hav(end,best.p);
-    const co=best.j.geometry.coordinates.map(([lo,la])=>{const mx=lo*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];});
+    res.sort((a,b)=>a.dur-b.dur);const best=res[0];const end=best.end.split(',').map(Number);const gap=hav(end,best.p);
+    const co=best.co.map(([lo,la])=>{const mx=lo*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];});
     const pts=co.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');el('polyline',{points:pts,class:'routec'},G.route);el('polyline',{points:pts,class:'route'},G.route);
     const [ex,ey]=co[co.length-1];el('circle',{cx:ex,cy:ey,r:(6/K).toFixed(1),style:'fill:#ff7a00;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},G.route);
     const [sx,sy]=co[0];el('circle',{cx:sx,cy:sy,r:(6/K).toFixed(1),style:'fill:#13242e;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},G.route);
     {const xs=co.map(p=>p[0]).concat(ptsPage.map(p=>p[0])),ys=co.map(p=>p[1]).concat(ptsPage.map(p=>p[1]));const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);zoomTo(x0-80,y0-80,x1-x0+160,y1-y0+160);}
-    const mn=Math.round(best.j.duration),h=Math.floor(mn/60);
-    const g=`https://www.google.com/maps/dir/?api=1&origin=${st.ll[1].toFixed(6)},${st.ll[0].toFixed(6)}&destination=${end[1].toFixed(6)},${end[0].toFixed(6)}&travelmode=driving`;
+    const mn=Math.round(best.dur),h=Math.floor(mn/60);
+    const g=`https://www.google.com/maps/dir/?api=1&origin=${st.ll[1].toFixed(6)},${st.ll[0].toFixed(6)}&destination=${end[1].toFixed(6)},${end[0].toFixed(6)}${best.via?`&waypoints=${best.via[1].toFixed(6)},${best.via[0].toFixed(6)}`:''}&travelmode=driving`;
     const w=`https://waze.com/ul?ll=${end[1].toFixed(6)},${end[0].toFixed(6)}&navigate=yes`;
-    box.innerHTML=`<p class="accbig">${fmt(best.j.distance,1)} km · ${h?h+' h '+String(mn%60).padStart(2,'0'):mn+' min'}</p><p class="muted" style="margin:0">Par la route depuis ${esc(st.lab)}, jusqu'au point le plus proche de la trace accessible en voiture${gap>150?`, puis environ ${gap>=1000?fmt(gap/1000,1)+' km':Math.round(gap/50)*50+' m'} jusqu'à la trace`:''}. Itinéraire en orange sur la carte.</p>
-      <p style="margin:6px 0 0"><a href="${g}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a> · <a href="${w}" target="_blank" rel="noopener">Ouvrir dans Waze</a></p>`;}
+    box.innerHTML=`<p class="accbig">${fmt(best.dist,1)} km · ${h?h+' h '+String(mn%60).padStart(2,'0'):mn+' min'}</p><p class="muted" style="margin:0">Par les grands axes depuis ${esc(st.lab)}${best.small>=0.05?`, petites routes seulement sur les ${best.small>=1?fmt(best.small,1)+' derniers km':Math.round(best.small*1000/50)*50+' derniers m'}`:''}, sans chemins blancs ni empierrés, jusqu'au point de la trace le plus proche${gap>150?`, puis environ ${gap>=1000?fmt(gap/1000,1)+' km':Math.round(gap/50)*50+' m'} jusqu'à la trace`:''}. Itinéraire en orange sur la carte.</p>
+      <p style="margin:6px 0 0"><a href="${g}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a> · <a href="${w}" target="_blank" rel="noopener">Ouvrir dans Waze</a></p><p class="muted" style="margin:4px 0 0;font-size:13px">Waze et Google Maps recalculent leur propre trajet ; Google passe par le dernier carrefour des grands axes.</p>`;}
   card.addEventListener('change',e=>{if(e.target.id==='depsel'){DEP={...DEP,mode:e.target.value};saveDep();if(accTarget)runAccess(accTarget);}});
   // autres battues (fichier autres.csv)
   const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
