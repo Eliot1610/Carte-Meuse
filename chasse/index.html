@@ -122,7 +122,7 @@ details.grp[open] summary::after{transform:rotate(90deg)}
 details.grp .items{padding:0 0 8px 26px}
 #map.off-hunt .lot.h,#map.off-hunt .ltx text.lt.h,#map.off-free .lot:not(.h),#map.off-free .ltx text.lt:not(.h),#map.off-oth .goth,#map.off-ltx .ltx text.lt,
 #map.off-c-vert .c-vert,#map.off-c-bleu .c-bleu,#map.off-c-rouge .c-rouge,#map.off-c-noir .c-noir,#map.off-c-liaison .c-liaison,#map.off-s-roz .s-roz,#map.off-s-tb .s-tb,
-#map.off-gpx .trk,#map.off-nocal .nocal,#map.off-c30 .c30,#map.off-bz .bz,#map.off-com .com,#map.off-ctx .ctx text{display:none}
+#map.off-gpx .trk,#map.off-nocal .nocal,#map.off-bz .bz,#map.off-com .com,#map.off-ctx .ctx text{display:none}
 .hide{display:none}
 </style>
 </head>
@@ -193,7 +193,6 @@ details.grp .items{padding:0 0 8px 26px}
         <label><input type="checkbox" data-off="gpx" checked> <span class="sw" style="background:#1f4fd6;height:5px"></span> Mes traces GPX</label>
       </div></details>
       <details class="grp"><summary><input type="checkbox" class="all" aria-label="Tout : Repères"> Repères</summary><div class="items">
-        <label><input type="checkbox" data-off="c30" checked> <span class="sw" style="border:2px dotted #1f4fd680;border-radius:50%"></span> Cercle de 30 km autour de Bonzée</label>
         <label><input type="checkbox" data-off="bz" checked> <span class="sw" style="background:#1f4fd6;border-radius:50%;width:12px;height:12px"></span> Bonzée</label>
         <label><input type="checkbox" data-off="com" checked> <span class="sw" style="border:1px dashed #9aa3a8"></span> Limites communales</label>
         <label><input type="checkbox" data-off="ctx" checked> <span class="sw" style="border:1px solid var(--line)"></span> Noms des communes (fonds Simple et Photo)</label>
@@ -262,7 +261,6 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
   if(BZ){const r=D.bz[2];const gz=el('g',{},svg);G.com.after(gz);
-    el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,class:'c30',style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,class:'bz',style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',class:'bz',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
   {const d2=el('defs',{},svg);const pt=el('pattern',{id:'hn',width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-45)'},d2);el('rect',{width:12,height:12,fill:'#6b6b6b','fill-opacity':.06},pt);el('line',{x1:0,y1:0,x2:0,y2:12,stroke:'#6b6b6b','stroke-width':3,'stroke-opacity':.45},pt);}
