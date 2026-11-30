@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jours de chasse autour de Verdun</title>
+<title>Jours de chasse autour de Bonzée</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -104,8 +104,8 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 </head>
 <body>
 <header class="top">
-  <h1>Jours de chasse autour de Verdun</h1>
-  <p>Choisis un jour : les lots ONF chassés en battue apparaissent en rouge, les autres battues signalées en orange. Forêts domaniales d'Amblonville, des Éparges, de Sommedieue, de Verdun, de Spincourt et du Morthomme, saison 2026-2027.</p>
+  <h1>Jours de chasse autour de Bonzée</h1>
+  <p>Choisis un jour : les lots ONF chassés en battue apparaissent en rouge, les autres battues signalées en orange. Les forêts domaniales à 30 km de Bonzée-en-Woëvre, plus le Morthomme, saison 2026-2027.</p>
 </header>
 
 <div class="app">
@@ -131,7 +131,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
       <h2>Jour</h2>
       <div class="dnav">
         <button id="dprev" aria-label="Jour précédent">‹</button>
-        <input type="date" id="day" min="2026-09-01" max="2027-03-31" aria-label="Date">
+        <input type="date" id="day" aria-label="Date">
         <button id="dnext" aria-label="Jour suivant">›</button>
       </div>
       <div class="quick">
@@ -156,6 +156,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
         <li><span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span>Lot chassé le jour choisi</li>
         <li><span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span>Lot non chassé ce jour</li>
         <li><span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span>Autre battue signalée (commune entière, zone approximative)</li>
+        <li><span class="sw" style="border:2px dashed #1f4fd6;border-radius:50%"></span>Cercle de 30 km autour de Bonzée</li>
         <li><span class="sw" style="border:1px dashed #9aa3a8"></span>Limite communale</li>
       </ul>
     </section>
@@ -164,7 +165,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 
 <section class="band wrap notes">
   <h2>Sources et limites</h2>
-  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
+  <p><b>Source</b> : calendriers de chasse de l'ONF en forêt domaniale, saison 2026-2027, relevés le <span id="maj"></span>. Forêts couvertes : toutes celles que l'ONF situe à 30 km ou moins de Bonzée-en-Woëvre, plus le Morthomme (38 km). Marcaulieu (27 km) n'a pas encore publié son calendrier ; il s'ajoutera tout seul à sa parution. Les périmètres sont ceux des contrats de chasse publiés par l'ONF. Il s'agit des chasses collectives au grand gibier (battues), à partir de l'ouverture générale.</p>
   <p><b>Dates indicatives</b> : l'ONF précise qu'elles peuvent évoluer en cours de saison. Avant une sortie en forêt, vérifie le calendrier à jour sur le site de l'ONF : <span id="onfl"></span>.</p>
   <p><b>Mise à jour</b> : un robot relit chaque nuit le calendrier de l'ONF et met la carte à jour si une date a changé.</p>
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
@@ -180,8 +181,8 @@ const fmt=(n,d=0)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});
 const svg=document.getElementById('map'),tip=document.getElementById('tip'),card=document.getElementById('card');
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const R=6378137,W2=Math.PI*R;
-const ONF={'Amblonville':'f12425w::jours-chasses-en-foret-domaniale-damblonville','Les Éparges':'f12609y::jours-chasses-en-foret-domaniale-des-eparges','Sommedieue':'f24690p::jours-chasses-en-foret-domaniale-de-sommedieue','Verdun':'f12346v::jours-chasses-en-foret-domaniale-de-verdun','Spincourt':'f48826x::jours-chasses-en-foret-domaniale-de-spincourt','Morthomme':'f11873q::jours-chasses-en-foret-domaniale-du-morthomme'};
-const deF=f=>f==='Les Éparges'?'des Éparges':f==='Morthomme'?'du Morthomme':/^[AEIOUÉ]/.test(f)?"d'"+f:'de '+f;
+const ONF={'Ranzières':'f11659k::jours-chasses-en-foret-domaniale-de-ranzieres','La Montagne':'f11754b::jours-chasses-en-foret-domaniale-de-la-montagne','Haudronville':'f11850t::jours-chasses-en-foret-domaniale-de-haudronville','Souilly':'f12301c::jours-chasses-en-foret-domaniale-de-souilly','Pontoux':'f12616f::jours-chasses-en-foret-domaniale-du-pontoux','Marcaulieu':'f11546b::jours-chasses-en-foret-domaniale-de-marcaulieu','La Pitancerie':'f11800v::jours-chasses-en-foret-domaniale-de-la-pitancerie','Meuse-Benoite-Vaux':'f11884b::jours-chasses-en-foret-domaniale-de-meuse-benoite-vaux','Amblonville':'f12425w::jours-chasses-en-foret-domaniale-damblonville','Les Éparges':'f12609y::jours-chasses-en-foret-domaniale-des-eparges','Sommedieue':'f24690p::jours-chasses-en-foret-domaniale-de-sommedieue','Verdun':'f12346v::jours-chasses-en-foret-domaniale-de-verdun','Spincourt':'f48826x::jours-chasses-en-foret-domaniale-de-spincourt','Morthomme':'f11873q::jours-chasses-en-foret-domaniale-du-morthomme'};
+const deF=f=>f==='Les Éparges'?'des Éparges':f==='Morthomme'?'du Morthomme':f==='Pontoux'?'du Pontoux':/^[AEIOUÉ]/.test(f)?"d'"+f:'de '+f;
 const onfUrl=f=>'https://www.onf.fr/chasse/les-calendriers-de-chasse-en-foret-domaniale/++cc++'+ONF[f]+'.html';
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -199,9 +200,16 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   document.getElementById('onfl').innerHTML=FOR.map(f=>`<a href="${onfUrl(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join(', ');
   const BYDAY=new Map();D.lots.forEach((l,i)=>l.d.forEach(d=>{if(!BYDAY.has(d))BYDAY.set(d,[]);BYDAY.get(d).push(i);}));
   const DAYS=[...BYDAY.keys()].sort();
+  const DMIN=(DAYS[0]||'2026-09-01').slice(0,8)+'01',DMAX=DAYS.length&&DAYS[DAYS.length-1]>'2027-03-31'?DAYS[DAYS.length-1]:'2027-03-31';
+  document.getElementById('day').min=DMIN;document.getElementById('day').max=DMAX;
   const G={};['tiles','com','lots','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));
   G.ctx.setAttribute('text-anchor','middle');G.ctx.classList.add('ctx');G.ltx.setAttribute('text-anchor','middle');G.ltx.classList.add('ltx');
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
+  const BZ=D.com.find(c=>c.n==='Bonzée');
+  if(BZ){const r=30000/Math.cos(49.1*Math.PI/180)/P0.s;const gz=el('g',{},svg);G.com.after(gz);
+    el('circle',{cx:BZ.x,cy:BZ.y,r,style:'fill:none;stroke:#1f4fd6;stroke-width:1.6;stroke-dasharray:10 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
+    G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
+    const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
   const LP=D.lots.map((l,i)=>el('path',{d:l.p,class:'lot','data-i':i},G.lots));
   const LT=D.lots.map((l,i)=>{const t=el('text',{x:l.x,y:l.y},G.ltx);t.textContent=(l.f==='Les Éparges'?'Éparges':l.f)+' '+l.n.replace('lot ','');return t;});
   // autres battues (fichier autres.csv)
@@ -233,7 +241,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     G.ltx.setAttribute('font-size',(13/K).toFixed(2));G.ltx.setAttribute('stroke-width',(3.5/K).toFixed(2));
     const w=V[2]*Math.max(1,(svg.clientWidth/svg.clientHeight)/(V[2]/V[3]));
     for(const t of G.ctx.children)t.classList.toggle('hide',w>2500&&+t.dataset.pop<1500||w>1200&&+t.dataset.pop<300);
-    G.ltx.classList.toggle('hide',w>3200);drawTiles();};
+    G.ltx.classList.toggle('hide',w>3200);if(G.bz)G.bz.setAttribute('r',(5/K).toFixed(1));drawTiles();};
   function zoomTo(x,y,w,h){const ar=svg.clientWidth/svg.clientHeight||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;V=[cx-w/2,cy-h/2,w,h];setVB();}
   function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,8),Math.max(V0[2],V0[3]*svg.clientWidth/svg.clientHeight)*1.5),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];setVB();}
   new ResizeObserver(setVB).observe(svg);
@@ -243,7 +251,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   fbox.addEventListener('change',e=>{const f=e.target.dataset.f;e.target.checked?shown.add(f):shown.delete(f);render();});
   // jour
   const dayIn=document.getElementById('day');const badge=document.getElementById('badge');const today=iso(new Date());
-  let DAY=today<DAYS[0]?DAYS[0]:today>'2027-03-31'?DAYS[DAYS.length-1]:today;let calM=DAY.slice(0,7);let selLot=null;
+  let DAY=today<DMIN?DAYS[0]:today>DMAX?DAYS[DAYS.length-1]:today;let calM=DAY.slice(0,7);let selLot=null;
   function render(){dayIn.value=DAY;const hs=new Set((BYDAY.get(DAY)||[]).filter(i=>shown.has(D.lots[i].f)));
     LP.forEach((p,i)=>{p.classList.toggle('h',hs.has(i));p.classList.toggle('off',!shown.has(D.lots[i].f));});
     LT.forEach((t,i)=>{t.classList.toggle('h',hs.has(i));t.classList.toggle('hide',!shown.has(D.lots[i].f));});
@@ -260,7 +268,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
       :'<p class="muted">Aucune battue ONF prévue ce jour dans les forêts affichées.</p>')+
       (os.length?`<p class="f">Autres battues signalées</p><ul>`+os.map(k=>{const o=OTH[k];return `<li>${o.ci!==undefined?`<button class="lnk" data-oc="${o.ci}">${esc(o.com)}</button>`:esc(o.com)+' <span class="ha">(commune hors carte)</span>'}${o.pr?' · '+esc(o.pr):''}${o.org?` <span class="ha">${esc(o.org)}</span>`:''}</li>`;}).join('')+'</ul>':'');
     drawCal();if(selLot!==null)showLot(selLot,false);}
-  const setDay=s=>{if(!s)return;DAY=s<'2026-09-01'?'2026-09-01':s>'2027-03-31'?'2027-03-31':s;calM=DAY.slice(0,7);render();};
+  const setDay=s=>{if(!s)return;DAY=s<DMIN?DMIN:s>DMAX?DMAX:s;calM=DAY.slice(0,7);render();};
   dayIn.addEventListener('change',()=>setDay(dayIn.value));
   document.getElementById('dprev').onclick=()=>setDay(addD(DAY,-1));
   document.getElementById('dnext').onclick=()=>setDay(addD(DAY,1));
@@ -272,9 +280,9 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     document.getElementById('mtitle').textContent=first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
     let h=['lu','ma','me','je','ve','sa','di'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span class="x"></span>'.repeat(off);
     for(let d=1;d<=nd;d++){const s=`${y}-${pad(m)}-${pad(d)}`;const n=(BYDAY.get(s)||[]).filter(i=>shown.has(D.lots[i].f)).length;const no=(OBYDAY.get(s)||[]).length;
-      h+=`<button data-d="${s}" class="${n?'h':''}${no?' o':''}${s===DAY?' on':''}${s===today?' td':''}" ${s<'2026-09-01'||s>'2027-03-31'?'disabled':''} aria-label="${esc(longD(s))}${n?', '+n+' lots chassés':''}${no?', '+no+' autre(s) battue(s) signalée(s)':''}">${d}${n?`<small>${n}</small>`:''}</button>`;}
+      h+=`<button data-d="${s}" class="${n?'h':''}${no?' o':''}${s===DAY?' on':''}${s===today?' td':''}" ${s<DMIN||s>DMAX?'disabled':''} aria-label="${esc(longD(s))}${n?', '+n+' lots chassés':''}${no?', '+no+' autre(s) battue(s) signalée(s)':''}">${d}${n?`<small>${n}</small>`:''}</button>`;}
     calg.innerHTML=h;
-    document.getElementById('mprev').disabled=calM<='2026-09';document.getElementById('mnext').disabled=calM>='2027-03';}
+    document.getElementById('mprev').disabled=calM<=DMIN.slice(0,7);document.getElementById('mnext').disabled=calM>=DMAX.slice(0,7);}
   calg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setDay(b.dataset.d);});
   const shiftM=k=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m-1+k,1);calM=d.getFullYear()+'-'+pad(d.getMonth()+1);drawCal();};
   document.getElementById('mprev').onclick=()=>shiftM(-1);document.getElementById('mnext').onclick=()=>shiftM(1);

@@ -23,9 +23,19 @@ FORETS = {
     "Verdun": "f12346v::jours-chasses-en-foret-domaniale-de-verdun",
     "Spincourt": "f48826x::jours-chasses-en-foret-domaniale-de-spincourt",
     "Morthomme": "f11873q::jours-chasses-en-foret-domaniale-du-morthomme",
+    "Ranzières": "f11659k::jours-chasses-en-foret-domaniale-de-ranzieres",
+    "La Montagne": "f11754b::jours-chasses-en-foret-domaniale-de-la-montagne",
+    "Haudronville": "f11850t::jours-chasses-en-foret-domaniale-de-haudronville",
+    "Souilly": "f12301c::jours-chasses-en-foret-domaniale-de-souilly",
+    "Pontoux": "f12616f::jours-chasses-en-foret-domaniale-du-pontoux",
+    "Marcaulieu": "f11546b::jours-chasses-en-foret-domaniale-de-marcaulieu",
+    "La Pitancerie": "f11800v::jours-chasses-en-foret-domaniale-de-la-pitancerie",
+    "Meuse-Benoite-Vaux": "f11884b::jours-chasses-en-foret-domaniale-de-meuse-benoite-vaux",
 }
 NOMS = {"AMBLONVI": "Amblonville", "DEPARGES": "Les Éparges", "MORTHOMM": "Morthomme",
-        "DSOMMEDI": "Sommedieue", "DSPINCOU": "Spincourt", "VERDUND": "Verdun"}
+        "DSOMMEDI": "Sommedieue", "DSPINCOU": "Spincourt", "VERDUND": "Verdun",
+        "LAPITANC": "La Pitancerie", "DRANZIER": "Ranzières", "MEUSEBEN": "Meuse-Benoite-Vaux",
+        "LAMONTAG": "La Montagne", "PONTOUX": "Pontoux", "DSOUILLY": "Souilly", "HAUDRONV": "Haudronville"}
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
       "Accept-Language": "fr-FR,fr;q=0.9"}
 
@@ -40,13 +50,15 @@ def evenements(slug):
     page = lire(f"{ONF}/chasse/les-calendriers-de-chasse-en-foret-domaniale/++cc++{slug}.html")
     m = re.search(r'data-ams-events="([^"]*)"', page) or re.search(r"data-ams-events='([^']*)'", page)
     if not m:
+        if "en cours de préparation" in page:
+            return []  # calendrier pas encore publie par l'ONF
         raise RuntimeError("calendrier introuvable dans la page")
     return json.loads(html.unescape(m.group(1)))
 
 
 def perimetre(contrat):
     """Perimetre d'un contrat de chasse, en Web Mercator, simplifie a 5 m."""
-    env = json.dumps({"xmin": 4.9, "ymin": 48.7, "xmax": 5.9, "ymax": 49.6, "spatialReference": {"wkid": 4326}})
+    env = json.dumps({"xmin": 4.6, "ymin": 48.5, "xmax": 6.0, "ymax": 49.7, "spatialReference": {"wkid": 4326}})
     q = urllib.parse.urlencode({
         "returnGeometry": "true", "where": f"id_nat_contrat in ('{contrat}')", "outSR": "3857", "outFields": "*",
         "inSR": "4326", "geometry": env, "geometryType": "esriGeometryEnvelope",
@@ -70,11 +82,13 @@ def main():
         return ((x - P0["mx0"]) / P0["s"], (P0["my1"] - y) / P0["s"])
 
     dates = {}
+    foret_de = {}
     erreurs = []
     for foret, slug in FORETS.items():
         try:
             for e in evenements(slug):
                 dates.setdefault(e["id_contrat"], set()).add(e["date"][:10])
+                foret_de.setdefault(e["id_contrat"], foret)
         except Exception as exc:  # une foret en echec n'empeche pas les autres
             erreurs.append(f"{foret} : {exc}")
     if len(erreurs) == len(FORETS):
@@ -103,13 +117,13 @@ def main():
         props, rings = res
         code = props.get("code", "")
         parts = code.split("_")
-        foret = NOMS.get(parts[1] if len(parts) > 2 else "", parts[1] if len(parts) > 2 else "Autre")
+        foret = NOMS.get(parts[1] if len(parts) > 2 else "", foret_de.get(c, "Autre"))
         num = parts[2] if len(parts) > 2 else code
         pts = [P(x, y) for r in rings for x, y in r]
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         D["lots"].append({
-            "c": c, "f": foret, "n": "lot unique" if num == "0" else "lot " + num.zfill(2),
+            "c": c, "f": foret, "n": "lot unique" if num in ("0", "00") else "lot " + num.zfill(2),
             "ha": round(props.get("st_area(shape)", 0) / 1e4 * 0.43),
             "p": "".join("M" + " ".join("%.1f,%.1f" % P(x, y) for x, y in r[:-1]) + "Z" for r in rings),
             "x": round((min(xs) + max(xs)) / 2, 1), "y": round((min(ys) + max(ys)) / 2, 1),
