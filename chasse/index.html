@@ -175,7 +175,6 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
         <li><span class="sw" style="background:#d0021b99;border:2px solid #d0021b"></span>Lot chassé le jour choisi</li>
         <li><span class="sw" style="background:#2e6b3a22;border:2px solid #2e6b3a"></span>Lot non chassé ce jour</li>
         <li><span class="sw" style="background:repeating-linear-gradient(45deg,#e07b0088 0 3px,transparent 3px 7px);border:2px dashed #e07b00"></span>Autre battue signalée (commune entière, zone approximative)</li>
-        <li><span class="sw" style="border:2px solid #1f4fd6;border-radius:50%"></span>Cercle de 20 km autour de Bonzée</li>
         <li><span class="sw" style="border:2px dotted #1f4fd680;border-radius:50%"></span>Cercle de 30 km autour de Bonzée</li>
         <li><span class="sw" style="border:1px dashed #9aa3a8"></span>Limite communale</li>
       </ul>
@@ -229,7 +228,6 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
   if(BZ){const r=D.bz[2];const gz=el('g',{},svg);G.com.after(gz);
     el('circle',{cx:BZ.x,cy:BZ.y,r:r*1.5,style:'fill:none;stroke:#1f4fd6;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
-    el('circle',{cx:BZ.x,cy:BZ.y,r,style:'fill:none;stroke:#1f4fd6;stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:none'},gz);
     G.bz=el('circle',{cx:BZ.x,cy:BZ.y,r:4,style:'fill:#1f4fd6;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},gz);
     const t=el('text',{x:BZ.x,y:BZ.y-14,'text-anchor':'middle',style:'fill:#1f4fd6;font-weight:800'},G.ltx);t.textContent='Bonzée';G.bzt=t;}
   const LP=D.lots.map((l,i)=>el('path',{d:l.p,class:'lot','data-i':i},G.lots));
