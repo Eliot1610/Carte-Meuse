@@ -212,6 +212,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : ta carte v9, Meuse seulement, calée à environ 40 m près.</p>
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
+  <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
 </section>
 
 <script>window.LIVE_TILES=1;</script>
@@ -527,5 +528,6 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
 });
 }
 </script>
+<script data-goatcounter="https://carte-meuse.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
