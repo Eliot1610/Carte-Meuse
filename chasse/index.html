@@ -158,11 +158,17 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
     </section>
     <section>
       <h2>Vélo</h2>
-      <div class="items"><label><input type="checkbox" id="ovl" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés <b>Waymarked Trails</b></label></div>
+      <div class="items">
+        <label><input type="checkbox" class="ovk" data-k="mtb" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#c2185b 0 6px,#7b1fa2 6px 12px);height:5px"></span> Circuits VTT balisés</label>
+        <label><input type="checkbox" class="ovk" data-k="hiking" checked> <span class="sw" style="background:repeating-linear-gradient(90deg,#d32f2f 0 6px,#f9a825 6px 12px);height:5px"></span> Sentiers de randonnée balisés (GR, PR…)</label>
+        <label><input type="checkbox" class="ovk" data-k="cycling"> <span class="sw" style="background:repeating-linear-gradient(90deg,#1565c0 0 6px,#26a69a 6px 12px);height:5px"></span> Itinéraires vélo (véloroutes)</label>
+      </div>
       <label class="f" for="gpx" style="display:block;font-weight:700;margin:10px 0 4px">Ta trace GPX</label>
       <input type="file" id="gpx" accept=".gpx,application/gpx+xml" multiple style="font:15px Overpass,sans-serif;max-width:100%">
       <div id="gpxmsg" class="muted" aria-live="polite" style="margin-top:6px"></div>
-      <p class="muted">Charge une trace téléchargée (UtagawaVTT, Komoot, ta montre…) : elle s'affiche sur la carte et tu vois tout de suite si elle traverse un lot en battue le jour choisi. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
+      
+      <p class="muted" id="trkhint">Charge une trace téléchargée (UtagawaVTT, Komoot, ta montre…) : elle s'affiche sur la carte et tu vois tout de suite si elle traverse un lot en battue le jour choisi. Tes traces restent enregistrées sur cet appareil pour la prochaine fois ; rien n'est envoyé.</p>
+      <p class="muted">Pour trouver des traces : <a href="https://www.utagawavtt.com/randonnee-vtt-gps-results/region/Meuse-55" target="_blank" rel="noopener">UtagawaVTT (Meuse)</a>, <a href="https://www.komoot.com/fr-fr/guide/962000/rando-vtt-et-circuits-autour-de-les-eparges" target="_blank" rel="noopener">Komoot (autour des Éparges)</a>. Télécharge le GPX sur le site puis charge-le ici.</p>
       <p class="muted">Fond « VTT » : chemins et sentiers d'OpenStreetMap (CyclOSM), avec la difficulté VTT quand elle est renseignée. Les circuits balisés s'affichent par-dessus n'importe quel fond.</p>
     </section>
     <section>
@@ -232,22 +238,25 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const ringsOf=p=>p.slice(1,-1).split('ZM').map(r=>r.split(' ').map(t=>t.split(',').map(Number)));
   const LR=D.lots.map(l=>({rs:ringsOf(l.p),bb:l.bb}));
   const pip=(x,y,rs)=>{let ins=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;};
-  const TRK=[];
+  const TRK=[];const SKEY='chasse-vtt-traces-v1';
+  const saveTrk=()=>{try{localStorage.setItem(SKEY,JSON.stringify(TRK.map(t=>({name:t.name,ll:t.ll}))));}catch(_){}};
+  function addTrk(name,ll,zoom){const pts=ll.map(([lon,lat])=>proj(lon,lat));if(pts.length<2)return false;
+    let km=0;for(let i=1;i<pts.length;i++)km+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])*P0.s*Math.cos(49.1*Math.PI/180)/1000;
+    const el2=el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'trk'},G.trk);TRK.push({name,ll,pts,km,el:el2});
+    if(zoom){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);zoomTo(Math.min(...xs)-50,Math.min(...ys)-50,Math.max(...xs)-Math.min(...xs)+100,Math.max(...ys)-Math.min(...ys)+100);}return true;}
   const proj=(lon,lat)=>{const mx=lon*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];};
   function trkCheck(){const msg=document.getElementById('gpxmsg');if(!TRK.length){msg.textContent='';return;}
     const hs=new Set((BYDAY.get(DAY)||[]).filter(i=>shown.has(D.lots[i].f)));
-    msg.innerHTML=TRK.map(t=>{const hit=new Set();for(const [x,y] of t.pts)for(const i of hs){const b=LR[i].bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,LR[i].rs))hit.add(i);}
+    msg.innerHTML=TRK.map((t,ti)=>{const hit=new Set();for(const [x,y] of t.pts)for(const i of hs){const b=LR[i].bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,LR[i].rs))hit.add(i);}
       t.el.classList.toggle('bad',hit.size>0);
-      return `<p style="margin:4px 0"><b>${esc(t.name)}</b> (${fmt(t.km,1)} km) : `+(hit.size?`<span class="warn">traverse ${hit.size} lot${hit.size>1?'s':''} en battue ce jour</span> (${[...hit].map(i=>esc(D.lots[i].f+' '+D.lots[i].n)).join(', ')})`:'<span class="okk">ne traverse aucun lot ONF en battue ce jour</span>')+'</p>';}).join('')+'<button class="lnk" id="gpxclr">Effacer les traces</button>';}
+      return `<p style="margin:4px 0"><b>${esc(t.name)}</b> (${fmt(t.km,1)} km) : `+(hit.size?`<span class="warn">traverse ${hit.size} lot${hit.size>1?'s':''} en battue ce jour</span> (${[...hit].map(i=>esc(D.lots[i].f+' '+D.lots[i].n)).join(', ')})`:'<span class="okk">ne traverse aucun lot ONF en battue ce jour</span>')+` <button class="lnk" data-del="${ti}" style="font-size:13px">retirer</button></p>`;}).join('')+(TRK.length>1?'<button class="lnk" id="gpxclr">Effacer toutes les traces</button>':'');}
   document.getElementById('gpx').addEventListener('change',async e=>{for(const f of e.target.files){const xml=new DOMParser().parseFromString(await f.text(),'application/xml');
-      const pts=[...xml.querySelectorAll('trkpt,rtept')].map(p=>proj(+p.getAttribute('lon'),+p.getAttribute('lat'))).filter(p=>isFinite(p[0])&&isFinite(p[1]));
-      if(pts.length<2){document.getElementById('gpxmsg').textContent=`${f.name} : aucun point lisible.`;continue;}
-      let km=0;for(let i=1;i<pts.length;i++)km+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])*P0.s*Math.cos(49.1*Math.PI/180)/1000;
-      const el2=el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'trk'},G.trk);
-      TRK.push({name:(xml.querySelector('trk>name,rte>name,metadata>name')?.textContent||f.name).trim(),pts,km,el:el2});
-      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);zoomTo(Math.min(...xs)-50,Math.min(...ys)-50,Math.max(...xs)-Math.min(...xs)+100,Math.max(...ys)-Math.min(...ys)+100);}
-    e.target.value='';trkCheck();});
-  document.getElementById('gpxmsg').addEventListener('click',e=>{if(e.target.id==='gpxclr'){TRK.forEach(t=>t.el.remove());TRK.length=0;trkCheck();}});
+      let ll=[...xml.querySelectorAll('trkpt,rtept')].map(p=>[+(+p.getAttribute('lon')).toFixed(5),+(+p.getAttribute('lat')).toFixed(5)]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+      if(ll.length>4000){const k=Math.ceil(ll.length/4000);ll=ll.filter((_,i)=>i%k===0||i===ll.length-1);}
+      if(!addTrk((xml.querySelector('trk>name,rte>name,metadata>name')?.textContent||f.name).trim(),ll,true)){document.getElementById('gpxmsg').textContent=`${f.name} : aucun point lisible.`;continue;}}
+    e.target.value='';saveTrk();trkCheck();});
+  try{(JSON.parse(localStorage.getItem(SKEY)||'[]')).forEach(t=>addTrk(t.name,t.ll,false));}catch(_){}
+  document.getElementById('gpxmsg').addEventListener('click',e=>{if(e.target.id==='gpxclr'){TRK.forEach(t=>t.el.remove());TRK.length=0;saveTrk();trkCheck();}else if(e.target.dataset.del!==undefined){const i=+e.target.dataset.del;TRK[i].el.remove();TRK.splice(i,1);saveTrk();trkCheck();}});
   // autres battues (fichier autres.csv)
   const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
   const COMI=new Map(D.com.map((c,i)=>[nrm(c.n),i]));
@@ -263,9 +272,9 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const ign=(l,f)=>(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=${f}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
   const SRC={photo:[ign('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),19],plan:[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),18],
     vtt:[(z,x,y)=>`https://${'abc'[(x+y)%3]}.tile-cyclosm.openstreetmap.fr/cyclosm/${z}/${x}/${y}.png`,19],
-    ovl:[(z,x,y)=>`https://tile.waymarkedtrails.org/mtb/${z}/${x}/${y}.png`,17]};
-  const ovlG={};const ovlIn=document.getElementById('ovl');
-  function drawTiles(){drawLayer(base==='simple'?null:base,G.tiles,liveG);drawLayer(ovlIn.checked?'ovl':null,G.ovl,ovlG);}
+    mtb:[(z,x,y)=>`https://tile.waymarkedtrails.org/mtb/${z}/${x}/${y}.png`,17],hiking:[(z,x,y)=>`https://tile.waymarkedtrails.org/hiking/${z}/${x}/${y}.png`,17],cycling:[(z,x,y)=>`https://tile.waymarkedtrails.org/cycling/${z}/${x}/${y}.png`,17]};
+  const OVK=[...document.querySelectorAll('.ovk')];const ovG={},ovS={};OVK.forEach(i=>{ovG[i.dataset.k]=el('g',{},G.ovl);ovS[i.dataset.k]={};});
+  function drawTiles(){drawLayer(base==='simple'?null:base,G.tiles,liveG);OVK.forEach(i=>drawLayer(i.checked?i.dataset.k:null,ovG[i.dataset.k],ovS[i.dataset.k]));}
   function drawLayer(name,grp,store){if(!name){grp.classList.add('hide');return;}grp.classList.remove('hide');
     const mpp=P0.s/K;const [url,zmax]=SRC[name];let z=Math.round(Math.log2(2*W2/(256*mpp)));z=Math.max(8,Math.min(zmax,z));
     const key=name+z;for(const kk in store)if(kk!==key){store[kk].remove();delete store[kk];for(const id of [...made])if(id.startsWith(kk+'_'))made.delete(id);}
@@ -275,8 +284,8 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     if((x1-x0+1)*(y1-y0+1)>500)return;
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
       el('image',{href:url(z,x,y),x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.05,height:s/P0.s+.05,preserveAspectRatio:'none'},store[key]);}}
-  ovlIn.addEventListener('change',drawTiles);
-  function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');svg.classList.toggle('vtt',b==='vtt');G.ctx.classList.toggle('hide',b==='plan'||b==='vtt');document.getElementById('attr').textContent=(b==='plan'?'Plan IGN © IGN – Géoplateforme':b==='photo'?'Orthophoto © IGN – Géoplateforme':b==='vtt'?'CyclOSM · © contributeurs OpenStreetMap':'Limites © IGN')+' · circuits VTT Waymarked Trails (OSM) · chasse ONF';drawTiles();}
+  OVK.forEach(i=>i.addEventListener('change',drawTiles));
+  function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');svg.classList.toggle('vtt',b==='vtt');G.ctx.classList.toggle('hide',b==='plan'||b==='vtt');document.getElementById('attr').textContent=(b==='plan'?'Plan IGN © IGN – Géoplateforme':b==='photo'?'Orthophoto © IGN – Géoplateforme':b==='vtt'?'CyclOSM · © contributeurs OpenStreetMap':'Limites © IGN')+' · itinéraires Waymarked Trails (OSM) · chasse ONF';drawTiles();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
   const setVB=()=>{svg.setAttribute('viewBox',V.join(' '));K=Math.min(svg.clientWidth/V[2],svg.clientHeight/V[3])||1;
     G.ctx.setAttribute('font-size',(12/K).toFixed(2));G.ctx.setAttribute('stroke-width',(3/K).toFixed(2));
