@@ -100,13 +100,20 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);str
 .oth.on{stroke:var(--sel);stroke-width:3.4}
 .calg button.o::after{content:"";position:absolute;left:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#e07b00}
 .fresh{font-size:13px;color:var(--mute);margin:8px 0 0}
-.trk{fill:none;stroke:#1f4fd6;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.trk{fill:none;stroke:#1f4fd6;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .trk.bad{stroke:#7b00c9}
 .warn{color:var(--hunt);font-weight:700}
 .okk{color:var(--lot);font-weight:700}
 .nocal{fill:url(#hn);stroke:#6b6b6b;stroke-width:1.6;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;cursor:pointer}
 .nocal.on{stroke:var(--sel);stroke-width:3}
 .warn2{color:#b45309;font-weight:700}
+.route{fill:none;stroke:#ff7a00;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.9}
+.routec{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.acc{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.acc select{font:15px Overpass,sans-serif;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px}
+.accbig{font-size:18px;font-weight:800;margin:6px 0 2px}
+.trk{pointer-events:stroke;cursor:pointer}
+#map.picking{cursor:crosshair}
 .ffcb{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.9}
 .ffc{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:stroke}
 .ffc.x{stroke-dasharray:6 6;opacity:.55}
@@ -220,8 +227,9 @@ details.grp .items{padding:0 0 8px 26px}
   <p><b>Mise à jour</b> : un robot relit chaque nuit le calendrier de l'ONF et met la carte à jour si une date a changé.</p>
   <p><b>Autres battues</b> : en Meuse, aucun site public ne recense les battues des ACCA, des chasses privées ou des forêts communales. Celles qui apparaissent en orange sont ajoutées à la main d'après les calendriers affichés en mairie ou transmis par les sociétés de chasse ; la zone hachurée est la commune entière, pas le périmètre exact de la battue.</p>
   <p><b>Ce qui n'y figure pas</b> : les battues non signalées, la chasse individuelle (approche, affût) et les lots d'autres forêts domaniales. Une zone sans couleur n'est donc pas une garantie d'absence de chasse.</p>
-  <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; fond VTT CyclOSM et circuits VTT balisés Waymarked Trails, tous deux tirés d'OpenStreetMap (© contributeurs OpenStreetMap) ; limites communales IGN Admin Express.</p>
+  <p><b>Fonds</b> : affichés sur la Lorraine seulement (Meuse, Meurthe-et-Moselle, Moselle, Vosges). Plan IGN et orthophotographie IGN chargés depuis la Géoplateforme ; fond VTT CyclOSM et circuits VTT balisés Waymarked Trails, tous deux tirés d'OpenStreetMap (© contributeurs OpenStreetMap) ; limites communales IGN Admin Express.</p>
   <p><b>Circuits officiels</b> : tous les circuits VTT labellisés publiés par la Fédération française de cyclisme (rando.geotrek.fr) dans le secteur : Espace VTT FFC Verdun – Le Rozelier (12 circuits, départs de l'aérodrome du Rozelier et de Dieue-sur-Meuse) et site VTT FFC des Têtes Brûlées (20 circuits et 3 liaisons autour de Saint-Mihiel, Vigneulles et Les Éparges). Les lots traversés sont calculés sur les tracés. Aucun circuit officiel n'y est publié autour de Douaumont : pour ce secteur, charge ta propre trace GPX.</p>
+  <p><b>Accès en voiture</b> : itinéraire routier calculé par le service de l'IGN (Géoplateforme), depuis ta position, Bonzée ou un point choisi sur la carte, jusqu'au point de la trace le plus proche accessible en voiture. Ta position sert uniquement à ce calcul.</p>
   <p><b>Vélo en forêt</b> : un chemin tracé sur le fond VTT n'est pas forcément ouvert aux vélos. En forêt domaniale, la circulation est libre sur les routes et chemins, sauf panneau contraire ; les jours de battue, respecte les panneaux « chasse en cours » même sur un lot affiché en vert.</p>
 </section>
 
@@ -256,7 +264,9 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const DAYS=[...BYDAY.keys()].sort();
   const DMIN=(DAYS[0]||'2026-09-01').slice(0,8)+'01',DMAX=DAYS.length&&DAYS[DAYS.length-1]>'2027-03-31'?DAYS[DAYS.length-1]:'2027-03-31';
   document.getElementById('day').min=DMIN;document.getElementById('day').max=DMAX;
-  const G={};['tiles','com','lots','ovl','ffc','trk','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));G.ovl.style.pointerEvents='none';G.ovl.style.opacity='.9';
+  const G={};['tiles','com','lots','ovl','ffc','trk','route','ctx','ltx'].forEach(k=>G[k]=el('g',{},svg));G.ovl.style.pointerEvents='none';
+  if(D.lor){const dc=el('defs',{},svg);const cp=el('clipPath',{id:'lorclip'},dc);el('path',{d:D.lor.p},cp);G.tiles.setAttribute('clip-path','url(#lorclip)');G.ovl.setAttribute('clip-path','url(#lorclip)');}
+  const LB=D.lor?D.lor.bb:null;G.ovl.style.opacity='.9';
   G.ctx.setAttribute('text-anchor','middle');G.ctx.classList.add('ctx');G.ltx.setAttribute('text-anchor','middle');G.ltx.classList.add('ltx');
   D.com.forEach(c=>{el('path',{d:c.p,class:'com'},G.com);const t=el('text',{x:c.x,y:c.y,'data-pop':c.pop},G.ctx);t.textContent=c.n;});
   const BZ=D.bz?{x:D.bz[0],y:D.bz[1]}:null;
@@ -286,7 +296,9 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
       <p><span class="status ${hit.length?'y':'n'}">${hit.length?'Battue sur le tracé':'Pas de battue ONF sur le tracé'} le ${esc(shortD(DAY))}</span></p>`+
       (c.nc.length?`<p class="warn2">Passe en forêt ${c.nc.map(k=>esc(deF(NC[k].f))).join(', ')} : calendrier de chasse pas encore publié par l'ONF.</p>`:'')+
       (c.lots.length?`<p class="k">Lots ONF traversés par le circuit</p><ul>${c.lots.map(k=>`<li>${esc(D.lots[k].f)}, ${esc(D.lots[k].n)}${hs.has(k)?' <b class="warn">en battue ce jour</b>':''}</li>`).join('')}</ul>`:'<p class="muted">Le circuit ne traverse aucune forêt domaniale suivie ici.</p>')+
-      `<p class="muted">Tracé officiel publié par la Fédération française de cyclisme (rando.geotrek.fr). Balisage sur le terrain aux couleurs du circuit.</p>`;
+      `<p class="muted">Tracé officiel publié par la Fédération française de cyclisme (rando.geotrek.fr). Balisage sur le terrain aux couleurs du circuit.</p>`+accBox();
+    card.scrollIntoView({behavior:'smooth',block:'start'});
+    {const n=c.p.split(/[ ,]/).map(Number);const pp=[];for(let k=0;k<n.length;k+=2)pp.push([n[k],n[k+1]]);setTimeout(()=>runAccess(pp),0);}
     copyText=`${c.n} (${c.km} km, D+ ${c.dp} m) : `+(hit.length?'battue sur le tracé le '+shortD(DAY):'pas de battue ONF le '+shortD(DAY))+'.';
     if(zoom){const b=ffcBB(c);zoomTo(b[0]-60,b[1]-60,b[2]-b[0]+120,b[3]-b[1]+120);}}
   document.getElementById('ffclist').addEventListener('click',e=>{const i=e.target.dataset.ffc;if(i!==undefined){showFfc(+i,true);if(window.innerWidth<900)svg.scrollIntoView({behavior:'smooth'});}});
@@ -301,21 +313,65 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   const saveTrk=()=>{try{localStorage.setItem(SKEY,JSON.stringify(TRK.map(t=>({name:t.name,ll:t.ll}))));}catch(_){}};
   function addTrk(name,ll,zoom){const pts=ll.map(([lon,lat])=>proj(lon,lat));if(pts.length<2)return false;
     let km=0;for(let i=1;i<pts.length;i++)km+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])*P0.s*Math.cos(49.1*Math.PI/180)/1000;
-    const el2=el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'trk'},G.trk);TRK.push({name,ll,pts,km,el:el2});
+    const el2=el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'trk','data-tk':TRK.length},G.trk);TRK.push({name,ll,pts,km,el:el2});
     if(zoom){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);zoomTo(Math.min(...xs)-50,Math.min(...ys)-50,Math.max(...xs)-Math.min(...xs)+100,Math.max(...ys)-Math.min(...ys)+100);}return true;}
   const proj=(lon,lat)=>{const mx=lon*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];};
   function trkCheck(){const msg=document.getElementById('gpxmsg');if(!TRK.length){msg.textContent='';return;}
     const hs=new Set((BYDAY.get(DAY)||[]).filter(i=>shown.has(D.lots[i].f)));
     msg.innerHTML=TRK.map((t,ti)=>{const hit=new Set();for(const [x,y] of t.pts)for(const i of hs){const b=LR[i].bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,LR[i].rs))hit.add(i);}
       t.el.classList.toggle('bad',hit.size>0);
-      return `<p style="margin:4px 0"><b>${esc(t.name)}</b> (${fmt(t.km,1)} km) : `+(hit.size?`<span class="warn">traverse ${hit.size} lot${hit.size>1?'s':''} en battue ce jour</span> (${[...hit].map(i=>esc(D.lots[i].f+' '+D.lots[i].n)).join(', ')})`:'<span class="okk">ne traverse aucun lot ONF en battue ce jour</span>')+` <button class="lnk" data-del="${ti}" style="font-size:13px">retirer</button></p>`;}).join('')+(TRK.length>1?'<button class="lnk" id="gpxclr">Effacer toutes les traces</button>':'');}
+      return `<p style="margin:4px 0"><button class="lnk" data-tko="${ti}" style="font-weight:700">${esc(t.name)}</button> (${fmt(t.km,1)} km) : `+(hit.size?`<span class="warn">traverse ${hit.size} lot${hit.size>1?'s':''} en battue ce jour</span> (${[...hit].map(i=>esc(D.lots[i].f+' '+D.lots[i].n)).join(', ')})`:'<span class="okk">ne traverse aucun lot ONF en battue ce jour</span>')+` <button class="lnk" data-del="${ti}" style="font-size:13px">retirer</button></p>`;}).join('')+(TRK.length>1?'<button class="lnk" id="gpxclr">Effacer toutes les traces</button>':'');}
   document.getElementById('gpx').addEventListener('change',async e=>{for(const f of e.target.files){const xml=new DOMParser().parseFromString(await f.text(),'application/xml');
       let ll=[...xml.querySelectorAll('trkpt,rtept')].map(p=>[+(+p.getAttribute('lon')).toFixed(5),+(+p.getAttribute('lat')).toFixed(5)]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
       if(ll.length>4000){const k=Math.ceil(ll.length/4000);ll=ll.filter((_,i)=>i%k===0||i===ll.length-1);}
       if(!addTrk((xml.querySelector('trk>name,rte>name,metadata>name')?.textContent||f.name).trim(),ll,true)){document.getElementById('gpxmsg').textContent=`${f.name} : aucun point lisible.`;continue;}}
     e.target.value='';saveTrk();trkCheck();});
   try{(JSON.parse(localStorage.getItem(SKEY)||'[]')).forEach(t=>addTrk(t.name,t.ll,false));}catch(_){}
-  document.getElementById('gpxmsg').addEventListener('click',e=>{if(e.target.id==='gpxclr'){TRK.forEach(t=>t.el.remove());TRK.length=0;saveTrk();trkCheck();}else if(e.target.dataset.del!==undefined){const i=+e.target.dataset.del;TRK[i].el.remove();TRK.splice(i,1);saveTrk();trkCheck();}});
+  function showTrk(i){const t=TRK[i];if(!t)return;TRK.forEach((x,k)=>x.el.setAttribute('data-tk',k));selLot=null;
+    const hs=new Set((BYDAY.get(DAY)||[]).filter(k=>shown.has(D.lots[k].f)));const hit=new Set();for(const [x,y] of t.pts)for(const k of hs){const b=LR[k].bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,LR[k].rs))hit.add(k);}
+    card.innerHTML=`<h3>${esc(t.name)}</h3><p class="k">Ta trace GPX · ${fmt(t.km,1)} km</p><p><span class="status ${hit.size?'y':'n'}">${hit.size?'Battue sur le tracé':'Pas de battue ONF sur le tracé'} le ${esc(shortD(DAY))}</span></p>`+
+      (hit.size?`<ul>${[...hit].map(k=>`<li>${esc(D.lots[k].f)}, ${esc(D.lots[k].n)}</li>`).join('')}</ul>`:'')+accBox();
+    copyText=`${t.name} (${fmt(t.km,1)} km)`;
+    const xs=t.pts.map(p=>p[0]),ys=t.pts.map(p=>p[1]);zoomTo(Math.min(...xs)-50,Math.min(...ys)-50,Math.max(...xs)-Math.min(...xs)+100,Math.max(...ys)-Math.min(...ys)+100);
+    card.scrollIntoView({behavior:'smooth',block:'start'});runAccess(t.pts);}
+  document.getElementById('gpxmsg').addEventListener('click',e=>{if(e.target.dataset.tko!==undefined){showTrk(+e.target.dataset.tko);return;}if(e.target.id==='gpxclr'){TRK.forEach(t=>t.el.remove());TRK.length=0;saveTrk();trkCheck();}else if(e.target.dataset.del!==undefined){const i=+e.target.dataset.del;TRK[i].el.remove();TRK.splice(i,1);saveTrk();trkCheck();}});
+  // accès en voiture (itinéraire routier IGN)
+  const toLL=(x,y)=>{const mx=x*P0.s+P0.mx0,my=P0.my1-y*P0.s;return [mx/R*180/Math.PI,(2*Math.atan(Math.exp(my/R))-Math.PI/2)*180/Math.PI];};
+  const hav=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r;const h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(h));};
+  const DKEY='chasse-vtt-depart';let DEP={mode:'geo'};try{DEP=JSON.parse(localStorage.getItem(DKEY))||DEP;}catch(_){}
+  const saveDep=()=>{try{localStorage.setItem(DKEY,JSON.stringify(DEP));}catch(_){}};
+  let picking=false,accTarget=null,accSeq=0;
+  const getStart=()=>new Promise((ok,ko)=>{if(DEP.mode==='bz')return ok({ll:toLL(D.bz[0],D.bz[1]),lab:'Bonzée'});
+    if(DEP.mode==='pick'&&DEP.ll)return ok({ll:DEP.ll,lab:'le point choisi'});
+    if(DEP.mode==='pick')return ko('Clique sur « choisir sur la carte » puis sur ton point de départ.');
+    if(!navigator.geolocation)return ko('Ta position n\'est pas disponible sur cet appareil.');
+    navigator.geolocation.getCurrentPosition(p=>ok({ll:[p.coords.longitude,p.coords.latitude],lab:'ta position'}),()=>ko('Position refusée ou introuvable : choisis Bonzée ou un point sur la carte.'),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});});
+  const accBox=()=>`<div class="acc"><p class="k" style="font-weight:700;color:var(--ink)">Accès en voiture</p>
+    <label class="muted">Départ : <select id="depsel"><option value="geo"${DEP.mode==='geo'?' selected':''}>Ma position</option><option value="bz"${DEP.mode==='bz'?' selected':''}>Bonzée</option><option value="pick"${DEP.mode==='pick'?' selected':''}>Point choisi sur la carte</option></select></label>
+    <button class="lnk" id="deppick" style="margin-left:6px;font-size:14px">choisir sur la carte</button><div id="accres" class="muted" aria-live="polite">Calcul…</div></div>`;
+  function clearRoute(){G.route.innerHTML='';}
+  async function runAccess(ptsPage){accTarget=ptsPage;const seq=++accSeq;const box=document.getElementById('accres');if(!box)return;clearRoute();box.textContent='Calcul de l\'itinéraire…';
+    let st;try{st=await getStart();}catch(e){if(seq!==accSeq)return;if(DEP.mode==='geo'){st={ll:toLL(D.bz[0],D.bz[1]),lab:'Bonzée (ta position n\'est pas disponible)'};}else{box.textContent=e;return;}}
+    const ll=ptsPage.map(p=>toLL(p[0],p[1]));
+    const sorted=ll.map(p=>[hav(st.ll,p),p]).sort((a,b)=>a[0]-b[0]);const cand=[];
+    for(const [d,p] of sorted){if(cand.every(c=>hav(c,p)>800))cand.push(p);if(cand.length>=4)break;}
+    const url=p=>`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&start=${st.ll[0].toFixed(6)},${st.ll[1].toFixed(6)}&end=${p[0].toFixed(6)},${p[1].toFixed(6)}&profile=car&optimization=fastest&geometryFormat=geojson&getSteps=false&distanceUnit=kilometer&timeUnit=minute`;
+    const res=(await Promise.all(cand.map(p=>fetch(url(p)).then(r=>r.ok?r.json():null).then(j=>j&&{j,p}).catch(()=>null)))).filter(Boolean);
+    if(seq!==accSeq)return;
+    if(!res.length){box.textContent='Itinéraire indisponible pour le moment (service IGN). Réessaie dans un instant.';return;}
+    if(hav(st.ll,sorted[0][1])<300){box.innerHTML='<p class="okk">Tu es déjà sur la trace ou juste à côté.</p>';return;}
+    res.sort((a,b)=>a.j.duration-b.j.duration);const best=res[0];const end=best.j.end.split(',').map(Number);const gap=hav(end,best.p);
+    const co=best.j.geometry.coordinates.map(([lo,la])=>{const mx=lo*Math.PI/180*R,my=Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s];});
+    const pts=co.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');el('polyline',{points:pts,class:'routec'},G.route);el('polyline',{points:pts,class:'route'},G.route);
+    const [ex,ey]=co[co.length-1];el('circle',{cx:ex,cy:ey,r:(6/K).toFixed(1),style:'fill:#ff7a00;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},G.route);
+    const [sx,sy]=co[0];el('circle',{cx:sx,cy:sy,r:(6/K).toFixed(1),style:'fill:#13242e;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke'},G.route);
+    {const xs=co.map(p=>p[0]).concat(ptsPage.map(p=>p[0])),ys=co.map(p=>p[1]).concat(ptsPage.map(p=>p[1]));const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);zoomTo(x0-80,y0-80,x1-x0+160,y1-y0+160);}
+    const mn=Math.round(best.j.duration),h=Math.floor(mn/60);
+    const g=`https://www.google.com/maps/dir/?api=1&origin=${st.ll[1].toFixed(6)},${st.ll[0].toFixed(6)}&destination=${end[1].toFixed(6)},${end[0].toFixed(6)}&travelmode=driving`;
+    const w=`https://waze.com/ul?ll=${end[1].toFixed(6)},${end[0].toFixed(6)}&navigate=yes`;
+    box.innerHTML=`<p class="accbig">${fmt(best.j.distance,1)} km · ${h?h+' h '+String(mn%60).padStart(2,'0'):mn+' min'}</p><p class="muted" style="margin:0">Par la route depuis ${esc(st.lab)}, jusqu'au point le plus proche de la trace accessible en voiture${gap>150?`, puis environ ${gap>=1000?fmt(gap/1000,1)+' km':Math.round(gap/50)*50+' m'} jusqu'à la trace`:''}. Itinéraire en orange sur la carte.</p>
+      <p style="margin:6px 0 0"><a href="${g}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a> · <a href="${w}" target="_blank" rel="noopener">Ouvrir dans Waze</a></p>`;}
+  card.addEventListener('change',e=>{if(e.target.id==='depsel'){DEP={...DEP,mode:e.target.value};saveDep();if(accTarget)runAccess(accTarget);}});
   // autres battues (fichier autres.csv)
   const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
   const COMI=new Map(D.com.map((c,i)=>[nrm(c.n),i]));
@@ -341,7 +397,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     const s=tileM(z),n=2**z;const x0=Math.floor((V[0]*P0.s+P0.mx0+W2)/s),x1=Math.floor(((V[0]+V[2])*P0.s+P0.mx0+W2)/s);
     const y0=Math.floor((W2-(P0.my1-V[1]*P0.s))/s),y1=Math.floor((W2-(P0.my1-(V[1]+V[3])*P0.s))/s);
     if((x1-x0+1)*(y1-y0+1)>500)return;
-    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;if(LB){const tx=((x*s-W2)-P0.mx0)/P0.s,ty=(P0.my1-(W2-y*s))/P0.s,tw=s/P0.s;if(tx>LB[2]||tx+tw<LB[0]||ty>LB[3]||ty+tw<LB[1])continue;}const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
       el('image',{href:url(z,x,y),x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.05,height:s/P0.s+.05,preserveAspectRatio:'none'},store[key]);}}
   OVK.forEach(i=>i.addEventListener('change',drawTiles));
   function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');svg.classList.toggle('vtt',b==='vtt');G.ctx.classList.toggle('hide',b==='plan'||b==='vtt');document.getElementById('attr').textContent=(b==='plan'?'Plan IGN © IGN – Géoplateforme':b==='photo'?'Orthophoto © IGN – Géoplateforme':b==='vtt'?'CyclOSM · © contributeurs OpenStreetMap':'Limites © IGN')+' · circuits VTT Waymarked Trails (OSM) · chasse ONF';drawTiles();}
@@ -404,7 +460,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
   document.getElementById('mprev').onclick=()=>shiftM(-1);document.getElementById('mnext').onclick=()=>shiftM(1);
   // fiche lot
   let copyText='';
-  function showLot(i,zoom){selLot=i;const l=D.lots[i];LP.forEach(p=>p.classList.remove('on'));LP[i].classList.add('on');
+  function showLot(i,zoom){selLot=i;accTarget=null;accSeq++;clearRoute();const l=D.lots[i];LP.forEach(p=>p.classList.remove('on'));LP[i].classList.add('on');
     const hunted=l.d.includes(DAY);const next=l.d.filter(d=>d>=today);
     card.innerHTML=`<h3>Forêt ${esc(deF(l.f))}, ${esc(l.n)}</h3><p class="k">${fmt(l.ha)} ha · ${l.d.length} jours de battue dans la saison</p>
       <p><span class="status ${hunted?'y':'n'}">${hunted?'Chassé':'Pas de battue'} le ${esc(shortD(DAY))}</span></p>
@@ -418,7 +474,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     card.innerHTML=`<h3>${esc(c.n)}</h3><p class="k">Battues signalées hors ONF (zone approximative : toute la commune)</p>`+items.map(o=>`<p class="muted">${esc([o.pr,o.org].filter(Boolean).join(' · ')||'Sans précision')}</p><ul class="dates">${o.d.map(d=>`<li data-d="${d}" class="${d<today?'past':''}${d===DAY?' cur':''}">${esc(shortD(d))}</li>`).join('')}</ul>`).join('');
     copyText=`${c.n} : battues signalées le `+ds.map(shortD).join(', ')+'.';
     if(zoom){const r=D.com[ci].p.match(/-?\d+\.?\d*/g).map(Number);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1]);}zoomTo(x0-100,y0-100,x1-x0+200,y1-y0+200);}}
-  card.addEventListener('click',e=>{const t=e.target;if(t.dataset.d){setDay(t.dataset.d);}
+  card.addEventListener('click',e=>{const t=e.target;if(t.id==='deppick'){picking=true;svg.classList.add('picking');document.getElementById('accres').textContent='Clique sur la carte à l\'endroit d\'où tu pars.';return;}if(t.dataset.d){setDay(t.dataset.d);}
     else if(t.id==='copy'){try{navigator.clipboard.writeText(copyText).then(()=>t.textContent='Copié',()=>t.textContent='Copie impossible');}catch(_){t.textContent='Copie impossible';}}});
   document.getElementById('daylist').addEventListener('click',e=>{const i=e.target.dataset.lot,oc=e.target.dataset.oc;if(i!==undefined)showLot(+i,true);else if(oc!==undefined)showCom(+oc,true);});
   // survol, clic, zoom
@@ -428,7 +484,7 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),opt('verif.
     const oo=ev.target.dataset.o;if(oo!==undefined&&i===undefined){const r=svg.getBoundingClientRect();tip.textContent=`${D.com[+oo].n} · autre battue signalée ce jour`;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-240)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';return;}
     if(i!==undefined){const l=D.lots[+i];const r=svg.getBoundingClientRect();tip.textContent=`${l.f}, ${l.n} · ${l.d.includes(DAY)?'chassé ce jour':'pas de battue ce jour'}`;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-240)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
-  svg.addEventListener('click',ev=>{if(moved)return;const i=ev.target.dataset.i,o=ev.target.dataset.o,f=ev.target.dataset.f,nc=ev.target.dataset.nc;if(nc!==undefined){const n=NC[+nc];NCE.forEach(e=>e.classList.remove('on'));NCE[+nc].classList.add('on');card.innerHTML=`<h3>${esc(n.n)}</h3><p class="k">${fmt(n.ha)} ha</p><p class="warn2">Calendrier de chasse 2026-2027 pas encore publié par l'ONF.</p><p class="muted">Des battues peuvent quand même avoir lieu. Il s'affichera ici automatiquement dès sa publication. <a href="${onfUrl(n.f)}" target="_blank" rel="noopener">Page ONF</a></p>`;return;}if(f!==undefined)showFfc(+f,false);else if(i!==undefined)showLot(+i,false);else if(o!==undefined)showCom(+o,false);});
+  svg.addEventListener('click',ev=>{if(moved)return;if(picking){picking=false;svg.classList.remove('picking');const p=toVB(ev);DEP={mode:'pick',ll:toLL(p.x,p.y)};saveDep();const sel=document.getElementById('depsel');if(sel)sel.value='pick';if(accTarget)runAccess(accTarget);return;}const tk=ev.target.dataset.tk;if(tk!==undefined){showTrk(+tk);return;}const i=ev.target.dataset.i,o=ev.target.dataset.o,f=ev.target.dataset.f,nc=ev.target.dataset.nc;if(nc!==undefined){const n=NC[+nc];NCE.forEach(e=>e.classList.remove('on'));NCE[+nc].classList.add('on');card.innerHTML=`<h3>${esc(n.n)}</h3><p class="k">${fmt(n.ha)} ha</p><p class="warn2">Calendrier de chasse 2026-2027 pas encore publié par l'ONF.</p><p class="muted">Des battues peuvent quand même avoir lieu. Il s'affichera ici automatiquement dès sa publication. <a href="${onfUrl(n.f)}" target="_blank" rel="noopener">Page ONF</a></p>`;return;}if(f!==undefined)showFfc(+f,false);else if(i!==undefined)showLot(+i,false);else if(o!==undefined)showCom(+o,false);});
   const toVB=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
   svg.addEventListener('wheel',ev=>{ev.preventDefault();const p=toVB(ev);zoomAt(ev.deltaY>0?1.2:1/1.2,p.x,p.y);},{passive:false});
   svg.addEventListener('pointerdown',ev=>{pts.set(ev.pointerId,ev);moved=false;tip.style.display='none';
