@@ -123,6 +123,11 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 #map.photo .epl{stroke:#fff}
 .gmz{pointer-events:none}
 .gmline{fill:none;stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.geo{stroke:rgba(40,40,40,.35);stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .geolg.hl .geo{opacity:.18}#map .geolg.hl .geo.hi{opacity:1;stroke:#000;stroke-width:1.4}
+.gleg li{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:3px 4px;border-radius:6px;font-size:14px;line-height:1.3}
+.gleg li:hover,.gleg li.on{background:var(--rule)}.gleg .sw{flex:0 0 18px;height:14px;margin-top:2px;border:1px solid rgba(0,0,0,.25)}
+.gleg b{white-space:nowrap}.gleg li>span:nth-child(2){flex:1 1 auto;min-width:0}.gleg .ha{flex:0 0 auto;margin-left:6px;color:var(--muted);white-space:nowrap;font-size:13px}
 #map .etx text{font-weight:800;fill:#37474f;letter-spacing:.02em}
 #map.photo .etx text{fill:#fff}
 #map .dlab text{font-weight:800;letter-spacing:.18em;fill:var(--mute);font-style:italic}
@@ -145,6 +150,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       <label><input type="radio" name="bm" value="plan">Plan IGN</label>
       <label><input type="radio" name="bm" value="photo">Photo</label>
       <label><input type="radio" name="bm" value="gm">Géomarché</label>
+      <label><input type="radio" name="bm" value="geol">Géologie</label>
     </div>
     <div class="zoom">
       <button id="zin" aria-label="Zoomer">+</button>
@@ -176,6 +182,13 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
     <section id="card" aria-live="polite">
       <h3>Clique sur la carte</h3>
       <p class="muted">Une commune, un site ou une parcelle : sa fiche s'affiche ici, avec un bouton pour copier le résumé.</p>
+    </section>
+    <section id="geoleg" class="hide">
+      <h2>Géologie (BRGM, 1/50 000)</h2>
+      <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" id="geogm" checked> Limites des secteurs du géomarché actuel</label>
+      <p class="muted" id="geomsg" style="margin:0 0 6px">Chargement…</p>
+      <ul class="legend gleg" id="geol" style="max-height:46vh;overflow:auto;padding:0"></ul>
+      <p class="muted">Clique une formation pour la faire ressortir sur la carte, reclique pour revenir. Surfaces en Meuse.</p>
     </section>
     <section id="gmleg" class="hide">
       <h2>Secteurs du géomarché</h2>
@@ -209,7 +222,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>ENS de la Meuse</b> : inventaire du Département, mise à jour du <span id="maj"></span> ; sites déclassés non affichés. <b>ENS de Meurthe-et-Moselle</b> : données ouvertes du Département 54. Les autres départements voisins (Ardennes, Marne, Haute-Marne, Moselle, Vosges) ne publient pas leurs ENS en données ouvertes : ils ne figurent pas sur la carte.</p>
   <p><b>Paysages remarquables</b> : DREAL Lorraine (étude de 1995, fichier de 2012), tracés à dire d'expert, sans valeur de servitude. Ils n'existent que pour l'ex-Lorraine : rien côté Ardennes, Marne ni Haute-Marne.</p>
   <p><b>Zonages</b> : ZNIEFF, Natura 2000, arrêtés de biotope, réserves, Ramsar, PNR et sites géologiques de l'INPN ; sites classés et inscrits ; via la Géoplateforme IGN. Bien UNESCO, carrières, éoliennes et plans de paysage : carte « Carte générale en Grand Est » de la DREAL (Géo-IDE). Hors Meuse, les carrières sont figurées par un disque de surface équivalente. Seules les éoliennes construites ou autorisées sont dessinées.</p>
-  <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : ta carte v9, Meuse seulement, calée à environ 40 m près.</p>
+  <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : ta carte v9, Meuse seulement, calée à environ 40 m près. <b>Géologie</b> : carte géologique harmonisée de la Meuse au 1/50 000 (BRGM, BD Charm-50, version 2019), tracés simplifiés à environ 6 m ; dans les fiches parcelles, la part de chaque formation est estimée par échantillonnage.</p>
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
@@ -258,13 +271,36 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const defs=el('defs',{},svg);
   const pat=el('pattern',{id:'hatch',width:60,height:60,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
   el('line',{x1:0,y1:0,x2:0,y2:60,style:'stroke:var(--pr);stroke-width:10;stroke-opacity:.45'},pat);
-  const G={};['nb','land','tiles','live','gm','veil','zbig','com','epl','zsmall','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
+  const G={};['nb','land','tiles','live','gm','geol','gml2','veil','zbig','com','epl','zsmall','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
   ['txt','ctx','etx','dlab'].forEach(k=>G[k].setAttribute('text-anchor','middle'));G.dlab.classList.add('dlab');G.ctx.classList.add('ctx');G.etx.classList.add('etx');
   el('rect',{x:-6000,y:-6000,width:16000,height:16000,style:'fill:var(--out)'},G.nb);
   D.nb.forEach(n=>el('path',{d:n.p,class:'nb'},G.nb));
   el('path',{d:D.zone,style:'fill:var(--land)'},G.land);
   el('path',{d:D.outer,class:'veil'},G.veil);
   D.gm.forEach(g=>el('path',{d:g.p,class:'gmz',style:`fill:${g.col};fill-opacity:.88`},G.gm));el('path',{d:D.gml,class:'gmline'},G.gm);
+  // géologie (carte géologique harmonisée BRGM au 1/50 000), chargée à la demande
+  el('path',{d:D.gml,class:'gmline'},G.gml2);G.geol.classList.add('geolg');
+  let GEO=null,geoP=null,cardSeq=0;const gIn=G.geol;
+  function parseRel(d,sc){const rs=[];let cur=null,x=0,y=0;const re=/([Mlz])(-?\d+)?,?(-?\d+)?/g;let m;
+    while((m=re.exec(d))){if(m[1]==='M'){x=+m[2];y=+m[3];cur=[[x/sc,y/sc]];rs.push(cur);}else if(m[1]==='l'){x+=+m[2];y+=+m[3];cur.push([x/sc,y/sc]);}}return rs;}
+  function loadGeol(){if(geoP)return geoP;geoP=fetch('geol.json').then(r=>r.json()).then(J=>{
+      const g=el('g',{transform:`scale(${1/J.sc})`},gIn);
+      J.p.forEach((p,i)=>{const f=J.f[p[0]];el('path',{d:p[1],class:'geo','data-gf':p[0],style:`fill:${f.n==='hydro'?'#cfe3f2':f.c}`},g);});
+      GEO={f:J.f,p:J.p.map(p=>({f:p[0],bb:p[2],rs:null,d:p[1]})),sc:J.sc};
+      const ul=document.getElementById('geol');
+      ul.innerHTML=J.f.map((f,i)=>f.n==='hydro'?'':`<li data-gi="${i}"><span class="sw" style="background:${f.c}"></span><span><b>${esc(f.n)}</b> ${esc(f.d)}</span><span class="ha">${fmt(f.a)} ha</span></li>`).join('');
+      document.getElementById('geomsg').textContent=`${J.f.length-1} formations, ${fmt(J.p.length)} polygones.`;return GEO;}).catch(e=>{geoP=null;document.getElementById('geomsg').textContent='Chargement impossible, réessaie.';throw e;});return geoP;}
+  const geoRings=p=>p.rs||(p.rs=parseRel(p.d,GEO.sc));
+  function geoAt(x,y){if(!GEO)return null;for(const p of GEO.p){const b=p.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,geoRings(p)))return GEO.f[p.f];}return null;}
+  function geoShares(rs,bb){const out=new Map();let n=0;const w=bb[2]-bb[0],h=bb[3]-bb[1];const st=Math.max(w,h)/28||1;
+    for(let x=bb[0]+st/2;x<bb[2];x+=st)for(let y=bb[1]+st/2;y<bb[3];y+=st){if(!pip(x,y,rs))continue;n++;const f=geoAt(x,y);const k=f?f.n:'?';out.set(k,(out.get(k)||{f,c:0}));out.get(k).c++;}
+    if(!n){const [cx,cy]=centroid(rs);const f=geoAt(cx,cy);if(f)out.set(f.n,{f,c:1});n=1;}
+    return [...out.values()].filter(v=>v.f&&v.f.n!=='hydro').map(v=>({f:v.f,p:Math.round(v.c*100/n)})).sort((a,b)=>b.p-a.p);}
+  const geoHtml=sh=>sh.length?`<p class="k">Géologie (BRGM 1/50 000)</p><ul>${sh.map(v=>`<li><span class="sw" style="background:${v.f.c};display:inline-block;vertical-align:-2px;width:14px;height:12px;border:1px solid rgba(0,0,0,.25)"></span> <b>${esc(v.f.n)}</b> ${esc(v.f.d)}${sh.length>1?` · ${v.p<1?'<1':v.p} %`:''}</li>`).join('')}</ul>`:'';
+  document.getElementById('geol').addEventListener('click',e=>{const li=e.target.closest('li[data-gi]');if(!li)return;const on=li.classList.contains('on');
+    document.querySelectorAll('#geol li.on').forEach(x=>x.classList.remove('on'));gIn.querySelectorAll('.geo.hi').forEach(x=>x.classList.remove('hi'));
+    gIn.classList.toggle('hl',!on);if(!on){li.classList.add('on');gIn.querySelectorAll(`.geo[data-gf="${li.dataset.gi}"]`).forEach(x=>x.classList.add('hi'));}});
+  document.getElementById('geogm').addEventListener('change',()=>G.gml2.classList.toggle('hide',base!=='geol'||!document.getElementById('geogm').checked));
   // tuiles
   const tileM=z=>2*W2/2**z;
   const TL={};D.tiles.forEach(t=>{(TL[t[0]+t[1]]=TL[t[0]+t[1]]||[]).push(t);});
@@ -281,7 +317,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
       const [lay,f]=WMTS[k];const href=`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${lay}&STYLE=normal&FORMAT=${f}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
       el('image',{href,x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.02,height:s/P0.s+.02,preserveAspectRatio:'none'},liveG[key]);}}
-  function drawTiles(){if(base==='simple'||base==='gm'){for(const key in liveG)liveG[key].classList.add('hide');return;}const k=base==='photo'?'O':'P';const zs=k==='O'?[9,11,13,14]:[9,11,13];
+  function drawTiles(){if(base==='simple'||base==='gm'||base==='geol'){for(const key in liveG)liveG[key].classList.add('hide');return;}const k=base==='photo'?'O':'P';const zs=k==='O'?[9,11,13,14]:[9,11,13];
     const mpp=P0.s/K;let zt=zs[0];for(const z of zs){if(tileM(z)/256<=mpp*1.6){zt=z;break;}zt=z;}
     const show=new Set([k+9,k+11,k+zt]);
     for(const key in tg)tg[key].classList.toggle('hide',!show.has(key));
@@ -290,10 +326,11 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
         el('image',{href:'t/'+t[6],x,y,width:w,height:h,preserveAspectRatio:'none'},tg[key]);}}
     drawLive(k,mpp);}
   function setBase(b){base=b;svg.classList.toggle('photo',b==='photo');svg.classList.toggle('plan',b==='plan');
-    G.tiles.classList.toggle('hide',b==='simple'||b==='gm');G.live.classList.toggle('hide',b==='simple'||b==='gm');G.land.classList.toggle('hide',b!=='simple'&&b!=='gm');G.gm.classList.toggle('hide',b!=='gm');
+    const flat=b==='simple'||b==='gm'||b==='geol';G.tiles.classList.toggle('hide',flat);G.live.classList.toggle('hide',flat);G.land.classList.toggle('hide',!flat);G.gm.classList.toggle('hide',b!=='gm');
+    G.geol.classList.toggle('hide',b!=='geol');G.gml2.classList.toggle('hide',b!=='geol'||!document.getElementById('geogm').checked);document.getElementById('geoleg').classList.toggle('hide',b!=='geol');if(b==='geol')loadGeol().catch(()=>{});
     document.getElementById('gmleg').classList.toggle('hide',b!=='gm');
     for(const key in tg)if(key[0]!==(b==='photo'?'O':'P'))tg[key].classList.add('hide');
-    document.getElementById('attr').textContent=b==='gm'?'Géomarché v9 (Meuse) · limites © IGN':b==='simple'?'Limites © IGN':b==='plan'?'Plan IGN © IGN – Géoplateforme':'Orthophoto © IGN – Géoplateforme';drawTiles();}
+    document.getElementById('attr').textContent=b==='geol'?'Carte géologique harmonisée 1/50 000 © BRGM · limites © IGN':b==='gm'?'Géomarché v9 (Meuse) · limites © IGN':b==='simple'?'Limites © IGN':b==='plan'?'Plan IGN © IGN – Géoplateforme':'Orthophoto © IGN – Géoplateforme';drawTiles();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
   // couches de données
   const zEls=new Map();
@@ -426,7 +463,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       (m.r.length?`<p class="k">Cours d'eau ENS (${m.r.length})</p><ul>${m.r.map(rivLi).join('')}</ul>`:'')+
       (m.pr.length?`<p class="k">Paysage remarquable</p><ul>${m.pr.map(x=>`<li>${esc(PR.get(x).n)}</li>`).join('')}</ul>`:'')+zHtml+
       (m.w.length?`<p class="k">Parcs éoliens (${m.w.length})</p><ul>${m.w.map(i=>`<li><a href="#" class="lnk" data-go-w="${i}">${esc(WIND[i].n)}</a> <span class="ha">${esc(ETAT[WIND[i].e])}</span></li>`).join('')}</ul>`:'')+
-      (!meuse&&!['54'].includes(m.c.slice(0,2))?'<p class="muted">Les ENS de ce département ne sont pas publiés en données ouvertes.</p>':'')+acts(m.x,m.y,14);
+      (!meuse&&!['54'].includes(m.c.slice(0,2))?'<p class="muted">Les ENS de ce département ne sont pas publiés en données ouvertes.</p>':'')+(meuse&&base==='geol'?'<div id="geobox"><p class="muted">Géologie : calcul…</p></div>':'')+acts(m.x,m.y,14);
+    const myCard=++cardSeq;if(meuse&&base==='geol')loadGeol().then(()=>{if(myCard!==cardSeq)return;const gb=document.getElementById('geobox');if(!gb)return;const r=rings(m);gb.innerHTML=geoHtml(geoShares(r.rs,r.bb).filter(v=>v.p>=1));}).catch(()=>{});
     const parts=[];
     if(m.e.length)parts.push('ENS : '+m.e.map(x=>{const e=(meuse?ENS:E54).get(x);return `${e.n} (${x})`;}).join(', '));
     if(m.r.length)parts.push("cours d'eau ENS : "+m.r.map(x=>`${RIV.get(x).n} (${x})`).join(', '));
@@ -451,7 +489,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       (e54.length?`<p class="k">ENS de Meurthe-et-Moselle</p><ul>${e54.map(e=>e54Li(e.c)).join('')}</ul>`:'')+
       (prs.length?`<p class="k">Paysage remarquable</p><ul>${prs.map(p=>`<li>${esc(p.n)}</li>`).join('')}</ul>`:'')+zHtml+
       (!ens.length&&!e54.length&&!prs.length&&!zs.length?'<p>Aucun ENS, paysage remarquable ni zonage ne touche cette parcelle.</p>':'')+
-      '<p class="muted">Croisement sur tracés simplifiés : en bordure de zonage, vérifie sur la couche d\'origine.</p>'+acts(cx,cy,18);
+      '<div id="geobox"></div><p class="muted">Croisement sur tracés simplifiés : en bordure de zonage, vérifie sur la couche d\'origine.</p>'+acts(cx,cy,18);
+    const myCard=++cardSeq;loadGeol().then(()=>{if(myCard!==cardSeq)return;const sh=geoShares(P.rings,pbb);const gb=document.getElementById('geobox');if(!gb)return;gb.innerHTML=geoHtml(sh);if(sh.length)copyText+=' Géologie : '+sh.map(v=>`${v.f.n} ${v.f.d}${sh.length>1?' ('+v.p+' %)':''}`).join(', ')+'.';}).catch(()=>{});
     const parts=[];if(ens.length)parts.push('ENS : '+ens.map(e=>`${e.n} (${e.c})`).join(', '));if(e54.length)parts.push('ENS 54 : '+e54.map(e=>`${e.n} (${e.c})`).join(', '));if(prs.length)parts.push('paysage remarquable : '+prs.map(p=>p.n).join(', '));
     parts.push(...zParts);
     copyText=`Parcelle ${ref}, commune de ${m.n}${ep?' ('+ep.n+')':''}, ${fmtCt(P.ct)}`+(g?`, géomarché secteur ${g.id}`:'')+'. '+(parts.length?parts.join(' ; ')+'.':'Aucun ENS, paysage remarquable ni zonage ne touche la parcelle.');}
@@ -490,7 +529,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   let moved=false,drag=null;const pts=new Map();let pinch=null;
   const nameOf=d=>{if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
     return d.e?ENS.get(d.e).n:d.e54?E54.get(d.e54).n:d.r?RIV.get(d.r).n:d.z?LAB[Z[+d.z].k]+' – '+Z[+d.z].n:d.w?'Parc éolien '+WIND[+d.w].n:d.c?label(COM.get(d.c)):'';};
-  svg.addEventListener('pointermove',ev=>{if(pts.size)return;const s=nameOf(ev.target.dataset);
+  svg.addEventListener('pointermove',ev=>{if(pts.size)return;let s=nameOf(ev.target.dataset);if(base==='geol'&&GEO){const p=toVB(ev);const f=geoAt(p.x,p.y);if(f&&f.n!=='hydro')s=(s?s+' · ':'')+f.n+' – '+f.d;}
     if(s){const r=mapbox.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
   svg.addEventListener('click',ev=>{if(moved)return;const d=ev.target.dataset;
