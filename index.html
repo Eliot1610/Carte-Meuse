@@ -125,6 +125,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 .gmline{fill:none;stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .geo{stroke:rgba(40,40,40,.35);stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .geolg.hl .geo{opacity:.18}#map .geolg.hl .geo.hi{opacity:1;stroke:#000;stroke-width:1.4}
+.geosel{fill:none;stroke:#ff5a00;stroke-width:3.5;vector-effect:non-scaling-stroke;pointer-events:none}
 .gleg li{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:3px 4px;border-radius:6px;font-size:14px;line-height:1.3}
 .gleg li:hover,.gleg li.on{background:var(--rule)}.gleg .sw{flex:0 0 18px;height:14px;margin-top:2px;border:1px solid rgba(0,0,0,.25)}
 .gleg b{white-space:nowrap}.gleg li>span:nth-child(2){flex:1 1 auto;min-width:0}.gleg .ha{flex:0 0 auto;margin-left:6px;color:var(--muted);white-space:nowrap;font-size:13px}
@@ -188,7 +189,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" id="geogm" checked> Limites des secteurs du géomarché actuel</label>
       <p class="muted" id="geomsg" style="margin:0 0 6px">Chargement…</p>
       <ul class="legend gleg" id="geol" style="max-height:46vh;overflow:auto;padding:0"></ul>
-      <p class="muted">Clique une formation pour la faire ressortir sur la carte, reclique pour revenir. Surfaces en Meuse.</p>
+      <p class="muted">Clique n'importe où sur la carte pour savoir sur quelle formation tu es. Clique une formation de la liste pour la faire ressortir, reclique pour revenir. Surfaces en Meuse.</p>
     </section>
     <section id="gmleg" class="hide">
       <h2>Secteurs du géomarché</h2>
@@ -286,12 +287,32 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   function loadGeol(){if(geoP)return geoP;geoP=fetch('geol.json').then(r=>r.json()).then(J=>{
       const g=el('g',{transform:`scale(${1/J.sc})`},gIn);
       J.p.forEach((p,i)=>{const f=J.f[p[0]];el('path',{d:p[1],class:'geo','data-gf':p[0],style:`fill:${f.n==='hydro'?'#cfe3f2':f.c}`},g);});
-      GEO={f:J.f,p:J.p.map(p=>({f:p[0],bb:p[2],rs:null,d:p[1]})),sc:J.sc};
+      GEO={f:J.f,p:J.p.map(p=>({f:p[0],bb:p[2],rs:null,d:p[1]})),sc:J.sc,sel:el('g',{transform:`scale(${1/J.sc})`},gIn)};
       const ul=document.getElementById('geol');
       ul.innerHTML=J.f.map((f,i)=>f.n==='hydro'?'':`<li data-gi="${i}"><span class="sw" style="background:${f.c}"></span><span><b>${esc(f.n)}</b> ${esc(f.d)}</span><span class="ha">${fmt(f.a)} ha</span></li>`).join('');
       document.getElementById('geomsg').textContent=`${J.f.length-1} formations, ${fmt(J.p.length)} polygones.`;return GEO;}).catch(e=>{geoP=null;document.getElementById('geomsg').textContent='Chargement impossible, réessaie.';throw e;});return geoP;}
   const geoRings=p=>p.rs||(p.rs=parseRel(p.d,GEO.sc));
-  function geoAt(x,y){if(!GEO)return null;for(const p of GEO.p){const b=p.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,geoRings(p)))return GEO.f[p.f];}return null;}
+  function geoHit(x,y){if(!GEO)return null;for(let i=0;i<GEO.p.length;i++){const p=GEO.p[i],b=p.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(pip(x,y,geoRings(p)))return {f:GEO.f[p.f],fi:p.f,i};}return null;}
+  const geoAt=(x,y)=>{const h=geoHit(x,y);return h?h.f:null;};
+  const comAt=(x,y)=>D.com.find(c=>{const b=c.bb;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&pip(x,y,rings(c).rs);});
+  const splitD=d=>{const m=d.match(/^(.*?)\s*\(([^()]*)\)\s*$/);return m?[m[1],m[2]]:[d,''];};
+  function hiForm(fi){const li=document.querySelector(`#geol li[data-gi="${fi}"]`);document.querySelectorAll('#geol li.on').forEach(x=>x.classList.remove('on'));gIn.querySelectorAll('.geo.hi').forEach(x=>x.classList.remove('hi'));
+    gIn.classList.add('hl');gIn.querySelectorAll(`.geo[data-gf="${fi}"]`).forEach(x=>x.classList.add('hi'));if(li){li.classList.add('on');li.scrollIntoView({block:'nearest'});}}
+  async function showGeoPoint(x,y,d){await loadGeol();const myCard=++cardSeq;clearOn();GEO.sel.innerHTML='';
+    const h=geoHit(x,y);const m=comAt(x,y);const other=d.pc?null:nameOf(d);
+    let html,copy;
+    if(h&&h.f.n!=='hydro'){el('path',{d:GEO.p[h.i].d,class:'geosel'},GEO.sel);const [nom,age]=splitD(h.f.d);
+      html=`<p class="k">Géologie au point cliqué</p><h3><span class="sw" style="background:${h.f.c};display:inline-block;vertical-align:-1px;width:18px;height:14px;border:1px solid rgba(0,0,0,.3)"></span> ${esc(h.f.n)} · ${esc(nom)}</h3>`+
+        (age?`<p class="k">${esc(age)}</p>`:'')+`<p class="muted">Cette formation couvre ${fmt(h.f.a)} ha en Meuse. <a href="#" class="lnk" data-hf="${h.fi}">La faire ressortir sur la carte</a></p>`;
+      copy=`Géologie (BRGM 1/50 000) : ${h.f.n}, ${h.f.d}`;}
+    else if(h){html='<p class="k">Géologie au point cliqué</p><h3>Plan d\'eau ou cours d\'eau</h3>';copy='Plan d\'eau ou cours d\'eau';}
+    else{html='<p class="k">Géologie au point cliqué</p><h3>Hors carte géologique</h3><p class="muted">La carte géologique vectorielle couvre la Meuse seulement.</p>';copy='';}
+    html+='<ul>'+(m?`<li>Commune : <a href="#" class="lnk" data-go-c="${esc(m.c)}">${esc(m.n)}</a></li>`:'')+
+      (d.pc?`<li>Parcelle : <a href="#" class="lnk" data-go-p="${esc(d.pc)}">${esc(nameOf(d))}</a></li>`:'')+
+      (other&&!d.c?`<li>Aussi à cet endroit : <a href="#" class="lnk" data-go-same="1">${esc(other)}</a></li>`:'')+'</ul>'+acts(x,y,16);
+    if(myCard!==cardSeq)return;card.innerHTML=html;lastD=d;copyText=copy+(m?` – commune de ${m.n}`:'')+'.';
+    if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});}
+  let lastD=null;
   function geoShares(rs,bb){const out=new Map();let n=0;const w=bb[2]-bb[0],h=bb[3]-bb[1];const st=Math.max(w,h)/28||1;
     for(let x=bb[0]+st/2;x<bb[2];x+=st)for(let y=bb[1]+st/2;y<bb[3];y+=st){if(!pip(x,y,rs))continue;n++;const f=geoAt(x,y);const k=f?f.n:'?';out.set(k,(out.get(k)||{f,c:0}));out.get(k).c++;}
     if(!n){const [cx,cy]=centroid(rs);const f=geoAt(cx,cy);if(f)out.set(f.n,{f,c:1});n=1;}
@@ -495,6 +516,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     parts.push(...zParts);
     copyText=`Parcelle ${ref}, commune de ${m.n}${ep?' ('+ep.n+')':''}, ${fmtCt(P.ct)}`+(g?`, géomarché secteur ${g.id}`:'')+'. '+(parts.length?parts.join(' ; ')+'.':'Aucun ENS, paysage remarquable ni zonage ne touche la parcelle.');}
   card.addEventListener('click',ev=>{const t=ev.target,d=t.dataset;if(t.matches('a.lnk'))ev.preventDefault();
+    if(d.hf!==undefined){hiForm(+d.hf);return;}if(d.goP){const [c,i]=d.goP.split(':');showParc(c,+i);return;}if(d.goSame&&lastD){const L=lastD;if(L.e)showEns(L.e);else if(L.e54)showE54(L.e54);else if(L.r)showRiv(L.r);else if(L.z)showZ(+L.z);else if(L.w)showW(+L.w);return;}
     if(d.goC)showCom(d.goC,false);else if(d.goE)showEns(d.goE);else if(d.goF)showE54(d.goF);else if(d.goR)showRiv(d.goR);else if(d.goZ)showZ(+d.goZ);else if(d.goW)showW(+d.goW);
     else if(t.id==='copy'){try{navigator.clipboard.writeText(copyText).then(()=>{t.textContent='Copié';},()=>{t.textContent='Copie impossible';});}catch(_){t.textContent='Copie impossible';}}});
   // recherche commune
@@ -533,6 +555,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     if(s){const r=mapbox.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
   svg.addEventListener('click',ev=>{if(moved)return;const d=ev.target.dataset;
+    if(base==='geol'){const p=toVB(ev);showGeoPoint(p.x,p.y,{...d}).catch(()=>{});return;}
     if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.c)showCom(d.c,false);});
   // zoom et déplacement
   function zoomTo(x,y,w,h){const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
