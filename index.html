@@ -303,8 +303,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.6.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.6.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.6.1</b> (22/12/2026) : export Word : texte de contexte détaillé par thème, cultures PAC en légende avec leurs couleurs.</li>
       <li><b>2.6.0</b> (22/12/2026) : export en document Word, une ou plusieurs vues avec légende et texte de contexte.</li>
       <li><b>2.5.1</b> (22/12/2026) : icône du lien centrée.</li>
       <li><b>2.5.0</b> (22/12/2026) : PLU et cartes communales ; cultures PAC 2025 ; ventes de terres DVF 2021-2024 avec médianes par secteur ; lien partageable ; sélection de plusieurs parcelles avec fiche cumulée et CSV.</li>
@@ -606,7 +607,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const pluTxt=p=>p.typesect?`Carte communale : ${p.libelle||''} (${CCS[p.typesect]||'secteur '+p.typesect})`:`PLU : ${p.libelle||p.typezone||''}${p.libelong?' – '+p.libelong:''}`;
   const rpgTxt=p=>{const c=RPGC[p.code_cultu];const lab=c?c[0]:(RPGG[p.code_group]||p.code_cultu||'culture inconnue');return lab+(p.bio?' (bio)':'');};
   const WF={plu:{tn:['wfs_du:zone_urba','wfs_du:secteur_cc'],cell:100,max:450,col:pluCol,txt:pluTxt,F:[],ids:new Set(),cells:new Map(),g:G.plu},
-            rpg:{tn:['RPG.LATEST:parcelles_graphiques'],cell:40,max:110,col:p=>rpgCol(p.code_group),txt:rpgTxt,F:[],ids:new Set(),cells:new Map(),g:G.rpg}};
+            rpg:{tn:['RPG.LATEST:parcelles_graphiques'],cell:40,max:160,col:p=>rpgCol(p.code_group),txt:rpgTxt,F:[],ids:new Set(),cells:new Map(),g:G.rpg}};
   const hint2=document.getElementById('hint2');
   const wfsUrl=(tn,b,start)=>`https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${tn}&OUTPUTFORMAT=application/json&SRSNAME=EPSG:3857&COUNT=5000&STARTINDEX=${start}&BBOX=${b.join(',')},EPSG:3857`;
   async function wfsAll(tn,b){const out=[];for(let st=0;st<50000;st+=5000){const r=await fetch(wfsUrl(tn,b,st));if(!r.ok)throw new Error('wfs '+r.status);const j=await r.json();out.push(...j.features);if(j.features.length<5000)break;}return out;}
@@ -620,8 +621,9 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
         L.F.push({p:f.properties,rs,bb,e});reg(e,bb);}}).catch(e=>{L.cells.delete(key);throw e;});
     L.cells.set(key,pr);return pr;}
   function wfLoad(k,bb){const L=WF[k];const ps=[];for(let cx=Math.floor(bb[0]/L.cell);cx<=Math.floor(bb[2]/L.cell);cx++)for(let cy=Math.floor(bb[1]/L.cell);cy<=Math.floor(bb[3]/L.cell);cy++)ps.push(wfCell(k,cx,cy));return Promise.all(ps);}
-  function liveUpdate(){const vw=visW();const msg=[];for(const k in WF){const L=WF[k];const on=lay(k);L.g.classList.toggle('hide',!on||vw>=L.max);if(!on)continue;
-      if(vw>=L.max){msg.push(k==='plu'?'le PLU':'les cultures PAC');continue;}
+  let exForce=new Set();
+  function liveUpdate(){const vw=visW();const msg=[];for(const k in WF){const L=WF[k];const on=lay(k);const big=vw>=L.max&&!exForce.has(k);L.g.classList.toggle('hide',!on||big);if(!on)continue;
+      if(big){msg.push(k==='plu'?'le PLU':'les cultures PAC');continue;}
       const m=V[2]*.08;wfLoad(k,[V[0]+m,V[1]+m,V[0]+V[2]-m,V[1]+V[3]-m]).then(()=>cull()).catch(()=>{});}
     hint2.textContent=msg.length?'Zoome davantage pour afficher '+msg.join(' et '):'';hint2.style.display=msg.length?'block':'none';}
   // part de chaque élément d'une couche sous une parcelle (échantillonnage)
@@ -894,11 +896,11 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const viewRect=()=>{const vw=visW(),vh=vw*VH/VW;return [V[0]+(V[2]-vw)/2,V[1]+(V[3]-vh)/2,vw,vh];};
   async function waitData(cfg){const A=new Set(cfg.stack.filter(l=>l.on).map(l=>l.n));const ps=[];const r=viewRect();const bb=[r[0],r[1],r[0]+r[2],r[1]+r[3]];
     if(A.has('geol'))ps.push(loadGeol());if(cfg.lay.has('dvf'))ps.push(loadDvf());if([...cfg.lay].some(k=>k.startsWith('zaer_')))ps.push(loadZaer());
-    for(const k of ['plu','rpg'])if(cfg.lay.has(k)&&r[2]<WF[k].max)ps.push(wfLoad(k,bb));
+    for(const k of ['plu','rpg'])if(cfg.lay.has(k)&&r[2]<WF[k].max*1.6){exForce.add(k);ps.push(wfLoad(k,bb));}
     if(cfg.lay.has('cad')&&r[2]<CADMAX)for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;if(b[0]>bb[2]||b[2]<bb[0]||b[1]>bb[3]||b[3]<bb[1])continue;ps.push(ensureCommune(c.c));}
     await Promise.all(ps.map(p=>p.catch(()=>{})));setVB();await sleep(60);}
   let capLock=Promise.resolve();
-  function withCfg(cfg,fn){const run=async()=>{const saved=curCfg();const wasHash=hashReady;hashReady=false;try{applyCfg(cfg);await waitData(cfg);return await fn();}finally{applyCfg(saved);hashReady=wasHash;}};const p=capLock.then(run,run);capLock=p.catch(()=>{});return p;}
+  function withCfg(cfg,fn){const run=async()=>{const saved=curCfg();const wasHash=hashReady;hashReady=false;try{applyCfg(cfg);await waitData(cfg);return await fn();}finally{exForce=new Set();applyCfg(saved);hashReady=wasHash;}};const p=capLock.then(run,run);capLock=p.catch(()=>{});return p;}
   const CSS=()=>document.querySelector('style').textContent+'\n:root{color-scheme:light!important}svg,svg text{font-family:Arial,Helvetica,sans-serif}';
   async function snapshot(Wpx){const [x0,y0,vw,vh]=viewRect();const Hpx=Math.round(Wpx*vh/vw);
     const c=svg.cloneNode(true);c.querySelectorAll('.hide,.cl').forEach(e=>e.remove());
@@ -916,46 +918,93 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const pcT=p=>p>=10?Math.round(p)+' %':p>=1?Math.round(p)+' %':'moins de 1 %';
   const joinFr=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
   const zRingCache=new Map();const inZ=(z,x,y)=>{let r=zRingCache.get(z);if(!r){r=rings(z);zRingCache.set(z,r);}const b=r.bb;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&pip(x,y,r.rs);};
-  async function contextText(){await loadGeol().catch(()=>{});await loadDvf().catch(()=>{});
-    const [x0,y0,vw,vh]=viewRect();const k=kmPerUnit();const area=vw*vh*k*k;const pts=sampleView(46);const P=[];
-    const com=share(pts,(x,y)=>{const c=comAt(x,y);return c?c.c:null;});const top=com.list.slice(0,6).map(v=>COM.get(v.k)).filter(Boolean);
-    const meuse=com.list.filter(v=>COM.get(v.k)?.d==='55');const epci=new Map();com.list.forEach(v=>{const c=COM.get(v.k);const e=D.epci[c?.ep];if(e)epci.set(e.n,(epci.get(e.n)||0)+v.p);});
-    let t=`La vue couvre environ ${area<10?fmt(area,1):fmt(Math.round(area))} km² (${fmt(vw*k,1)} km sur ${fmt(vh*k,1)} km). Elle touche ${com.list.length} commune${com.list.length>1?'s':''}`;
-    t+=top.length?`, principalement ${joinFr(top.slice(0,4).map(c=>c.n))}.`:'.';
-    const ep=[...epci].sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);if(ep.length)t+=` Intercommunalité${ep.length>1?'s':''} : ${joinFr(ep)}.`;
-    if(meuse.length<com.list.length&&meuse.length)t+=' Une partie de la vue sort de la Meuse.';P.push(t);
-    const gm=share(pts,(x,y)=>{const g=gmAt(x,y);return g?g.id:null;});
-    if(gm.n){const L=gm.list.filter(v=>v.p>=3);let s=`Géomarché : ${L.length>1?'la zone se partage entre les secteurs ':'la zone est dans le secteur '}${joinFr(L.map(v=>v.k+(L.length>1?` (${pcT(v.p)})`:'')))}.`;
-      if(DV){const [a,b]=[x0+vw,y0+vh];const sales=DV.m.filter(m=>m.x>=x0&&m.x<=a&&m.y>=y0&&m.y<=b&&m.ha>=.5);
-        if(sales.length>=3){const by=t=>sales.filter(m=>m.t===t).map(m=>m.v/m.ha);const parts=[];for(const [tt,lab] of [['terre','terres'],['pré','prés']]){const xs=by(tt);if(xs.length>=3)parts.push(`${lab} ${eur(quant(xs,.5))}/ha (${xs.length} ventes)`);}
-          s+=` ${sales.length} ventes de terres agricoles d'au moins 0,5 ha y sont enregistrées entre 2021 et 2024 (DVF)`+(parts.length?`, avec un prix médian de ${joinFr(parts)}`:'')+'. Ces prix mélangent terres louées et libres.';}}
-      P.push(s);}
-    if(GEO){const g=share(pts,(x,y)=>{const f=geoAt(x,y);return f&&f.n!=='hydro'?f.n:null;});const L=g.list.filter(v=>v.p>=5).slice(0,4);
-      if(L.length){const F=n=>GEO.f.find(f=>f.n===n);P.push(`Géologie (BRGM) : `+L.map(v=>{const f=F(v.k);const nom=splitD(f.d)[0].replace(/\s+/g,' ').replace(/\s+:/g,' :');return `${nom.charAt(0).toLowerCase()+nom.slice(1)} (${v.k}, ${pcT(v.p)})`;}).join(', ')+'.'+(L[0].p>=50?' Une formation domine nettement la zone.':''));}}
-    const zz=[];for(const kk of ORDER){const zs=Z.filter(z=>z.k===kk);if(!zs.length)continue;const hit=new Set();let cov=0;for(const [x,y] of pts){let any=false;for(const z of zs){if(inZ(z,x,y)){hit.add(z);any=true;}}if(any)cov++;}
-      if(hit.size)zz.push({lab:LAB[kk],n:hit.size,cov:cov*100/pts.length,names:[...hit].slice(0,3).map(z=>z.n)});}
-    const ens=new Set();for(const [x,y] of pts)for(const e of D.ens)if(inZ(e,x,y))ens.add(e);
-    if(zz.length||ens.size){let s='Zonages : ';const items=zz.sort((a,b)=>b.cov-a.cov).map(z=>`${z.lab} (${z.n}, ${pcT(z.cov)} de la vue)`);if(ens.size)items.unshift(`${ens.size} espace${ens.size>1?'s':''} naturel${ens.size>1?'s':''} sensible${ens.size>1?'s':''}`);
-      s+=items.slice(0,6).join(', ')+'.';const big=zz.filter(z=>z.cov>=20);if(big.length)s+=' Les plus étendus : '+joinFr(big.slice(0,2).map(z=>`${z.lab} « ${z.names[0]} »`))+'.';P.push(s);}
-    else P.push('Aucun ENS ni zonage environnemental ne touche la vue.');
-    return P;}
+  const DIRS=['à l’est','au nord-est','au nord','au nord-ouest','à l’ouest','au sud-ouest','au sud','au sud-est'];
+  const dirOf=(dx,dy)=>DIRS[(Math.round(Math.atan2(-dy,dx)/(Math.PI/4))+8)%8];
+  const listN=(a,n=5)=>a.length<=n?joinFr(a):a.slice(0,n).join(', ')+` et ${a.length-n} autre${a.length-n>1?'s':''}`;
+  async function contextText(){await Promise.all([loadGeol(),loadDvf(),loadZaer()].map(p=>p.catch(()=>{})));
+    const [x0,y0,vw,vh]=viewRect();const x1=x0+vw,y1=y0+vh,cx=x0+vw/2,cy=y0+vh/2;const k=kmPerUnit();const area=vw*vh*k*k;const pts=sampleView(50);const cell=area/pts.length;const S=[];
+    // localisation
+    {const P=[];const near=D.towns.map(t=>({t,d:Math.hypot(t.x-cx,t.y-cy)*k})).sort((a,b)=>a.d-b.d).slice(0,3);
+      const rel=(cy-VM[1])/VM[3],relx=(cx-VM[0])/VM[2];const pos=rel<.33?'le nord':rel<.66?'le centre':'le sud';const side=relx<.35?'-ouest':relx>.65?'-est':'';
+      let t=`La vue couvre environ ${area<10?fmt(area,1):fmt(Math.round(area))} km², sur ${fmt(vw*k,1)} km de large et ${fmt(vh*k,1)} km de haut. Son centre se trouve dans ${pos}${side} de la Meuse`;
+      t+=near.length?`, ${near[0].d<2?'à '+near[0].t.n:`à environ ${fmt(Math.round(near[0].d))} km ${dirOf(cx-near[0].t.x,cy-near[0].t.y)} de ${near[0].t.n}`}.`:'.';
+      if(near.length>1)t+=` Autres villes proches : ${joinFr(near.slice(1).map(v=>`${v.t.n} (${fmt(Math.round(v.d))} km)`))}.`;P.push(t);S.push({h:'Localisation',p:P});}
+    // communes
+    const com=share(pts,(x,y)=>{const c=comAt(x,y);return c?c.c:null;});
+    {const P=[];const L=com.list.map(v=>({c:COM.get(v.k),km:v.p/100*area})).filter(v=>v.c);const out=L.filter(v=>v.c.d!=='55');
+      let t=`La vue touche ${L.length} commune${L.length>1?'s':''}${out.length?`, dont ${out.length} hors de la Meuse`:''}. Les plus présentes sont ${joinFr(L.slice(0,6).map(v=>`${v.c.n} (environ ${fmt(v.km,v.km<10?1:0)} km² dans la vue${v.c.pop?', '+fmt(v.c.pop)+' hab.':''})`))}.`;
+      const epci=new Map();L.forEach(v=>{const e=D.epci[v.c.ep];if(e)epci.set(e.n,(epci.get(e.n)||0)+v.km);});const ep=[...epci].sort((a,b)=>b[1]-a[1]);
+      if(ep.length)t+=` ${ep.length>1?'Elles relèvent de '+ep.length+' intercommunalités : ':'Elles relèvent de '}${joinFr(ep.map(([n,km])=>ep.length>1?`${n} (${pcT(km*100/area)} de la vue)`:n))}.`;
+      P.push(t);S.push({h:'Communes',p:P});}
+    // géomarché et prix
+    {const P=[];const gm=share(pts,(x,y)=>{const g=gmAt(x,y);return g?g.id:null;});
+      if(gm.n){const L=gm.list.filter(v=>v.p>=1);P.push(`${L.length>1?'La zone se partage entre '+L.length+' secteurs du géomarché : ':'La zone est dans le secteur '}${joinFr(L.map(v=>{const g=D.gm.find(g=>g.id===v.k);return (L.length>1?'secteur ':'')+v.k+(g.band?' (bande de la vallée de la Meuse)':'')+(L.length>1?`, ${pcT(v.p)} de la vue`:'');}))}. Prix à l’hectare du géomarché : à compléter.`);}
+      if(DV){const sales=DV.m.filter(m=>m.x>=x0&&m.x<=x1&&m.y>=y0&&m.y<=y1);const big=sales.filter(m=>m.ha>=.5);
+        if(sales.length){const ha=sales.reduce((a,m)=>a+m.ha,0);const last=sales.map(m=>m.d).sort().pop();
+          let t=`Ventes de terres agricoles (DVF 2021 à 2024) : ${sales.length} vente${sales.length>1?'s':''} sans bâti dans la vue, pour ${fmt(ha,ha<10?1:0)} ha au total ; la plus récente date du ${dDate(last)}.`;
+          for(const [tt,lab] of [['terre','terres'],['pré','prés'],['mixte','ventes mixtes terres et prés']]){const xs=big.filter(m=>m.t===tt).map(m=>m.v/m.ha);if(xs.length>=3)t+=` Pour les ${lab}, le prix médian est de ${eur(quant(xs,.5))}/ha sur ${xs.length} ventes, la moitié centrale allant de ${eur(quant(xs,.25))} à ${eur(quant(xs,.75))}.`;else if(xs.length)t+=` ${xs.length} vente${xs.length>1?'s':''} de ${lab} d’au moins 0,5 ha, trop peu pour un prix médian.`;}
+          t+=' Ces prix sont ceux des actes de vente : ils mélangent terres louées et libres.';P.push(t);}
+        else P.push('Aucune vente de terre agricole sans bâti n’est enregistrée dans la vue entre 2021 et 2024 (DVF).');}
+      if(P.length)S.push({h:'Géomarché et prix',p:P});}
+    // sols et géologie
+    if(GEO){const g=share(pts,(x,y)=>{const f=geoAt(x,y);return f&&f.n!=='hydro'?f.n:null;});const L=g.list.filter(v=>v.p>=2).slice(0,7);
+      if(L.length){const F=n=>GEO.f.find(f=>f.n===n);const P=[`La carte géologique du BRGM au 1/50 000 compte ${g.list.length} formation${g.list.length>1?'s':''} dans la vue.`+(L[0].p>=50?` Une formation domine nettement : ${splitD(F(L[0].k).d)[0].replace(/\s+/g,' ').replace(/\s+:/g,' :')} (${L[0].k}), sur ${pcT(L[0].p)} de la zone.`:'')];
+        P.push('Principales formations : '+L.map(v=>{const f=F(v.k);const [nom,age]=splitD(f.d);return `${v.k}, ${nom.replace(/\s+/g,' ').replace(/\s+:/g,' :').replace(/^./,c=>c.toLowerCase())}${age?' ('+age+')':''}, ${pcT(v.p)}`;}).join(' ; ')+'.');S.push({h:'Sols et géologie',p:P});}}
+    // agriculture (RPG) et urbanisme (PLU), si la vue n'est pas trop grande
+    {const P=[];const bb=[x0,y0,x1,y1];
+      if(vw<WF.rpg.max*1.6){await wfLoad('rpg',bb).catch(()=>{});const L=WF.rpg;let decl=0,bio=0;const gr=new Map();
+        for(const [x,y] of pts){const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));if(!f)continue;decl++;if(f.p.bio)bio++;const n=RPGG[f.p.code_group]||'Divers';gr.set(n,(gr.get(n)||0)+1);}
+        if(decl){const G2=[...gr].sort((a,b)=>b[1]-a[1]);const pp=(gr.get('Prairies permanentes')||0)+(gr.get('Prairies temporaires')||0);
+          P.push(`D’après les déclarations PAC 2025, environ ${pcT(decl*100/pts.length)} de la vue est en surface agricole déclarée. Les prairies (permanentes et temporaires) en représentent ${pcT(pp*100/decl)}, les cultures ${pcT(100-pp*100/decl)}.`+
+            ` Principales occupations : ${G2.slice(0,6).map(([n,c])=>`${n.toLowerCase()} (${pcT(c*100/decl)})`).join(', ')}.`+(bio?` Environ ${pcT(bio*100/decl)} des surfaces déclarées sont en agriculture biologique.`:''));}
+        else P.push('Aucune parcelle déclarée à la PAC en 2025 n’a été trouvée dans la vue.');}
+      else P.push(`Vue trop étendue pour résumer les cultures déclarées à la PAC : zoome sur une zone de moins de ${fmt(Math.round(WF.rpg.max*1.6*k))} km de large pour les avoir.`);
+      if(P.length)S.push({h:'Agriculture',p:P});}
+    {const P=[];const bb=[x0,y0,x1,y1];
+      if(vw<WF.plu.max*1.6){await wfLoad('plu',bb).catch(()=>{});const L=WF.plu;const z=new Map();const perCom=new Map();
+        for(const [x,y] of pts){const c=comAt(x,y);const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));if(c&&!perCom.has(c.c))perCom.set(c.c,{c,doc:false,cc:false});if(c&&f){perCom.get(c.c).doc=true;if(f.p.typesect)perCom.get(c.c).cc=true;}
+          if(!f)continue;const p=f.p;const k2=p.typesect?(CCS[p.typesect]||'carte communale'):((p.typezone||'').toUpperCase().startsWith('AU')?'zones à urbaniser (AU)':({U:'zones urbaines (U)',A:'zones agricoles (A)',N:'zones naturelles (N)'})[(p.typezone||'?')[0].toUpperCase()]||'autres zones');z.set(k2,(z.get(k2)||0)+1);}
+        const C=[...perCom.values()].filter(v=>v.c.d==='55');const rnu=C.filter(v=>!v.doc).map(v=>v.c.n),cc=C.filter(v=>v.cc).map(v=>v.c.n),plu=C.filter(v=>v.doc&&!v.cc).map(v=>v.c.n);
+        if(z.size)P.push('Urbanisme (Géoportail de l’urbanisme) : '+[...z].sort((a,b)=>b[1]-a[1]).map(([n,c])=>`${n} ${pcT(c*100/pts.length)}`).join(', ')+' de la vue.');
+        if(C.length)P.push(`Parmi les communes meusiennes de la vue, ${plu.length} ${plu.length>1?'ont':'a'} un PLU ou un PLUi publié${plu.length?' ('+listN(plu,4)+')':''}, ${cc.length} une carte communale${cc.length?' ('+listN(cc,4)+')':''}`+(rnu.length?` et ${rnu.length} n’${rnu.length>1?'ont':'a'} aucun document publié, donc probablement au règlement national d’urbanisme (${listN(rnu,6)}).`:'.'));}
+      else P.push(`Vue trop étendue pour résumer l’urbanisme : zoome sur une zone de moins de ${fmt(Math.round(WF.plu.max*1.6*k))} km de large pour l’avoir.`);
+      S.push({h:'Urbanisme',p:P});}
+    // environnement et paysage
+    {const P=[];const ens=new Map();for(const [x,y] of pts)for(const e of D.ens)if(inZ(e,x,y))ens.set(e,(ens.get(e)||0)+1);
+      const ensL=[...ens].sort((a,b)=>b[1]-a[1]);if(ensL.length)P.push(`${ensL.length} espace${ensL.length>1?'s':''} naturel${ensL.length>1?'s':''} sensible${ensL.length>1?'s':''} du Département : ${listN(ensL.map(([e])=>`${e.n} (${e.c})`),6)}.`);
+      const riv=D.riv.filter(r=>{const b=bbD(r.p);return b&&!(b[0]>x1||b[2]<x0||b[1]>y1||b[3]<y0);});if(riv.length)P.push(`Cours d’eau classés ENS : ${listN(riv.map(r=>r.n),5)}.`);
+      const groups=[['Inventaires',['znieff1','znieff2']],['Natura 2000',['zsc','zps']],['Protections réglementaires',['apb','aphn','rnn','rnr','rb','rncfs']],['Sites',['sc','si','inpg']],['Paysage et patrimoine',['pnr','pp','un','unt','ramsar']]];
+      for(const [g,keys] of groups){const parts=[];for(const kk of keys){const zs=Z.filter(z=>z.k===kk);if(!zs.length)continue;const hit=new Map();let cov=0;for(const [x,y] of pts){let any=false;for(const z of zs)if(inZ(z,x,y)){hit.set(z,(hit.get(z)||0)+1);any=true;}if(any)cov++;}
+          if(hit.size){const names=[...hit].sort((a,b)=>b[1]-a[1]).map(([z])=>z.n);parts.push(`${LAB[kk]} : ${listN(names,4)} (${pcT(cov*100/pts.length)} de la vue)`);}}
+        if(parts.length)P.push(`${g} — ${parts.join(' ; ')}.`);}
+      const pr=D.pr.filter(p=>pts.some(([x,y])=>inZ(p,x,y)));if(pr.length)P.push(`Paysage${pr.length>1?'s':''} remarquable${pr.length>1?'s':''} : ${joinFr(pr.map(p=>p.n))}.`);
+      if(!P.length)P.push('Aucun ENS, zonage environnemental ni paysage remarquable ne touche la vue.');S.push({h:'Environnement et paysage',p:P});}
+    // énergie
+    {const P=[];const W2=WIND.filter(w=>{try{return (Array.isArray(w.pts)?w.pts:JSON.parse(w.pts)).some(([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1);}catch(_){return false;}});
+      if(W2.length){const nb=W2.reduce((a,w)=>a+(+w.nb||0),0),mw=W2.reduce((a,w)=>a+(+w.mw||0),0);P.push(`${W2.length} parc${W2.length>1?'s':''} éolien${W2.length>1?'s':''} dans la vue (${listN(W2.map(w=>w.n),4)})${nb?`, soit ${nb} éoliennes`:''}${mw?` et ${fmt(mw,1)} MW`:''}.`);}
+      if(ZA){const zs=ZA.z.filter(z=>!(z.bb[0]>x1||z.bb[2]<x0||z.bb[1]>y1||z.bb[3]<y0));if(zs.length){const by=new Map();zs.forEach(z=>by.set(z.f,(by.get(z.f)||0)+1));P.push(`${zs.length} zone${zs.length>1?'s':''} d’accélération des énergies renouvelables arrêtée${zs.length>1?'s':''} : ${[...by].sort((a,b)=>b[1]-a[1]).map(([f,n])=>`${(ZA.fil[f]||f).toLowerCase()} ${n}`).join(', ')}.`);}}
+      if(P.length)S.push({h:'Énergies renouvelables',p:P});}
+    return S;}
   function layerNotes(cfg){const pts=sampleView(36);const out=[];const A=cfg.stack.filter(l=>l.on).map(l=>l.n);
     const labs=[...cfg.lay].map(k=>LGL[k]?.l).filter(Boolean);out.push(`Fond${A.length>1?'s':''} : ${joinFr(cfg.stack.filter(l=>l.on).map(l=>BN[l.n]+(l.op<1?` (${Math.round(l.op*100)} %)`:'')))}.`+(labs.length?` Couches affichées : ${labs.join(', ')}.`:' Aucune couche affichée.'));
     if(cfg.lay.has('plu')){const L=WF.plu;const sh=share(pts,(x,y)=>{const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));if(!f)return null;const p=f.p;return p.typesect?(CCS[p.typesect]||'carte communale'):({U:'zones urbaines (U)',AU:'zones à urbaniser (AU)',A:'zones agricoles (A)',N:'zones naturelles (N)'})[(p.typezone||'').toUpperCase().startsWith('AU')?'AU':(p.typezone||'?')[0].toUpperCase()]||'autres zones';});
       if(sh.n)out.push('Urbanisme : '+sh.list.slice(0,4).map(v=>`${v.k} ${pcT(v.p)}`).join(', ')+(sh.n<pts.length*.95?` ; ${pcT(100-sh.n*100/pts.length)} de la vue sans document publié ou hors chargement`:'')+'.');}
     if(cfg.lay.has('rpg')){const L=WF.rpg;const sh=share(pts,(x,y)=>{const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));return f?(RPGG[f.p.code_group]||'autres'):null;});
-      if(sh.n)out.push('Cultures PAC 2025 : '+sh.list.slice(0,5).map(v=>`${v.k.toLowerCase()} ${pcT(v.p)}`).join(', ')+'.');}
+      if(sh.n)out.push('Cultures PAC 2025, de la plus à la moins étendue : '+sh.list.slice(0,6).map(v=>v.k.toLowerCase()).join(', ')+'.');}
     if([...cfg.lay].some(k=>k.startsWith('zaer_'))&&ZA){const [x0,y0,vw,vh]=viewRect();const n=ZA.z.filter(z=>cfg.lay.has('zaer_'+z.f)&&!(z.bb[0]>x0+vw||z.bb[2]<x0||z.bb[1]>y0+vh||z.bb[3]<y0)).length;out.push(`Énergies renouvelables : ${n} zone${n>1?'s':''} d'accélération dans la vue.`);}
     return out;}
   // légende dessinée sous la carte
   const LGL=Object.fromEntries(GROUPS.flatMap(([,it])=>it.map(([k,l,c])=>[k,{l,c}])));
-  function legendItems(cfg){const it=[];const [x0,y0,vw,vh]=viewRect();const pts=sampleView(30);
+  const RPGL={'#f4d03f':'Céréales (blé, orge, maïs)','#f7dc6f':'Autres céréales','#e67e22':'Colza, tournesol','#eb984e':'Autres oléagineux','#a569bd':'Protéagineux, légumineuses','#abebc6':'Fourrage, estives','#27ae60':'Prairies permanentes','#82e0aa':'Prairies temporaires','#d5dbdb':'Gel','#c39bd3':'Vergers, vignes','#bdc3c7':'Divers'};
+  function legendItems(cfg){const it=[];const [x0,y0,vw,vh]=viewRect();const pts=sampleView(40);
     for(const l of cfg.stack.filter(l=>l.on)){it.push({t:`Fond : ${BN[l.n]}${l.op<1?' ('+Math.round(l.op*100)+' %)':''}`,c:null});
       if(l.n==='gm'){const s=share(pts,(x,y)=>{const g=gmAt(x,y);return g?g.id:null;});s.list.filter(v=>v.p>=2).forEach(v=>{const g=D.gm.find(g=>g.id===v.k);it.push({t:`Secteur ${v.k}${g.band?' (vallée de la Meuse)':''}`,c:g.col});});}
       if(l.n==='geol'&&GEO){const s=share(pts,(x,y)=>{const f=geoAt(x,y);return f&&f.n!=='hydro'?f.n:null;});s.list.filter(v=>v.p>=2).slice(0,10).forEach(v=>{const f=GEO.f.find(f=>f.n===v.k);it.push({t:`${f.n} ${splitD(f.d)[0]}`,c:f.c});});}}
     for(const k of cfg.lay){const L=LGL[k];if(!L)continue;let c=L.c;if(!c||c==='pr'||c==='line'){const s=ZS[k];c=s?s[0]:c==='pr'?'#d45d1e':'#9aa';}if(c&&c.startsWith('var('))c='#3a7fb0';it.push({t:L.l,c,sq:!!(ZS[k]&&ZS[k][1]!=='none')});
       if(k==='plu')[['U – urbaine','#e53935'],['AU – à urbaniser','#fb8c00'],['A – agricole','#fdd835'],['N – naturelle','#43a047']].forEach(([t,c])=>it.push({t:'   '+t,c}));
-      if(k==='dvf')[['terres','#b9770e'],['prés','#27ae60'],['mixte','#7f8c8d']].forEach(([t,c])=>it.push({t:'   vente : '+t,c,dot:1}));}
+      if(k==='dvf')[['terres','#b9770e'],['prés','#27ae60'],['mixte','#7f8c8d']].forEach(([t,c])=>it.push({t:'   vente : '+t,c,dot:1}));
+      if(k==='rpg'){const L=WF.rpg;const m=new Map();for(const [x,y] of pts){const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));if(!f)continue;const c=rpgCol(f.p.code_group),n=RPGL[c]||'Divers';m.set(n,{c,n:(m.get(n)?.n||0)+1});}
+        [...m].sort((a,b)=>b[1].n-a[1].n).forEach(([t,v])=>it.push({t:'   '+t,c:v.c}));}}
     return it;}
   function withLegend(cv,items,title){const W=cv.width,pad=Math.round(W/60),fs=Math.round(W/62),lh=Math.round(fs*1.55),cols=W>=1200?3:2;const colW=(W-2*pad)/cols;
     const g0=document.createElement('canvas').getContext('2d');g0.font=`${fs}px Arial`;
@@ -982,7 +1031,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const para=(t,o={})=>`<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:''}${o.center?'<w:jc w:val="center"/>':''}${o.after!=null?`<w:spacing w:after="${o.after}"/>`:''}</w:pPr><w:r>${o.b||o.color||o.sz?`<w:rPr>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr>`:''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
     const img=(rid,id,cx,cy)=>`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Vue ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="vue${id}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
     let body=para(title,{style:'Title',center:true})+para(sub,{center:true,color:'5B6870',after:480});
-    body+=para('→ Contexte de la zone',{style:'Heading1'});ctx.forEach(t=>body+=para(t));
+    body+=para('→ Contexte de la zone',{style:'Heading1'});ctx.forEach(sec=>{body+=para('→ '+sec.h,{style:'Heading2'});sec.p.forEach(t=>body+=para(t));});
     const rels=[],media=[];
     views.forEach((v,i)=>{const rid='rIdImg'+(i+1);rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/vue${i+1}.jpg"/>`);media.push({n:`word/media/vue${i+1}.jpg`,d:v.png});
       const cx=5760000,cy=Math.round(cx*v.h/v.w);body+=para(`→ ${CIRC[i]||i+1} ${v.title}`,{style:'Heading1'});body+=img(rid,i+1,cx,cy);v.notes.forEach(t=>body+=para(t));});
@@ -991,6 +1040,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/><w:color w:val="13242E"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="13242E"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:color w:val="1F6F8B"/></w:rPr></w:style></w:styles>`;
     return zip([{n:'[Content_Types].xml',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
       {n:'_rels/.rels',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
