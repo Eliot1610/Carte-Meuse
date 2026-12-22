@@ -35,6 +35,21 @@ h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4
 h2{font-size:19px;margin:0 0 10px;font-weight:800}
 h2::before{content:"→ ";color:var(--pr)}
 .menut{display:none}
+.xmod{position:fixed;inset:0;z-index:2000;background:rgba(10,20,26,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}.xmod.hide{display:none}
+.xbox{background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(980px,100%);padding:18px 22px 20px}
+.xtop{display:flex;justify-content:space-between;align-items:center}.xtop h2{margin:0}.xtop button{border:0;background:none;font-size:20px}
+#xtitle{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:15px Overpass,sans-serif;margin-bottom:12px}
+.xv{display:grid;grid-template-columns:360px 1fr;gap:16px;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+@media(max-width:760px){.xv{grid-template-columns:1fr}}
+.xth{position:relative;align-self:start}.xth canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:var(--out);display:block}
+.xst{position:absolute;left:8px;top:8px;background:var(--bg);padding:2px 8px;border-radius:10px;font-size:13px}
+.xhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.xhd button{min-height:32px;font-size:13px}
+.xst2{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:3px}.xst2 li{display:flex;align-items:center;gap:6px;font-size:14px}.xst2 li span{flex:0 0 92px}
+.xst2 button{min-height:26px;min-width:26px;padding:0;font-size:11px}.xst2 input[type=range]{flex:1;min-width:60px}
+.xly{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px;max-height:170px;overflow:auto;font-size:13px;border:1px solid var(--rule);border-radius:6px;padding:6px}
+.xly label{display:flex;gap:6px;align-items:flex-start;line-height:1.3}
+.xbot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}.xbot #xmsg{flex:1}
+.xprim{background:var(--ink);color:var(--bg);border-color:var(--ink)}.xprim:disabled{opacity:.5}
 .parc.sel{fill:#ff8f0055;stroke:#ff6d00!important;stroke-width:2.2}
 .sellist{max-height:180px;overflow:auto;padding-left:18px;margin:6px 0}.sellist button{border:0;background:none;min-height:24px;min-width:24px;padding:0 4px;color:var(--mute);font-size:14px}
 .selhint{font-size:13px}
@@ -195,6 +210,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       </div>
     </div>
     <button id="zfull" class="ovt" type="button" aria-label="Plein écran" title="Plein écran">⤢</button>
+    <button id="zexp" class="ovt" type="button" aria-label="Exporter la vue en document Word" title="Exporter la vue en document Word"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9 14l3 3 3-3"/></svg></button>
     <button id="zlink" class="ovt" type="button" aria-label="Copier le lien vers cette vue" title="Copier le lien vers cette vue (fonds, couches, cadrage, sélection)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg></button>
     </div>
     <div class="attr" id="attr"></div>
@@ -204,6 +220,15 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
     <div id="toast" role="status"></div>
   </div>
 
+  <div id="xmod" class="xmod hide" role="dialog" aria-modal="true" aria-labelledby="xh">
+    <div class="xbox">
+      <div class="xtop"><h2 id="xh">Exporter en document Word</h2><button id="xclose" type="button" aria-label="Fermer">✕</button></div>
+      <p class="muted" style="margin:0 0 10px">Chaque vue reprend le cadrage actuel de la carte. Choisis ses fonds et ses couches ; l'aperçu se met à jour à côté. Le document contient les vues, leur légende et un texte de contexte sur la zone.</p>
+      <label class="f" for="xtitle">Titre du document</label><input id="xtitle" type="text">
+      <div id="xviews"></div>
+      <div class="xbot"><button id="xadd" type="button">+ Ajouter une vue</button><span id="xmsg" class="muted" aria-live="polite"></span><button id="xgo" type="button" class="xprim">Télécharger le document Word</button></div>
+    </div>
+  </div>
   <aside class="side">
     <section>
       <h2>Commune</h2>
@@ -275,10 +300,12 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>PLU et cartes communales</b> : Géoportail de l'urbanisme, interrogé en direct sur la Géoplateforme IGN. Une commune sans document publié est probablement au règlement national d'urbanisme : à vérifier en mairie. <b>Cultures PAC</b> : registre parcellaire graphique anonymisé 2025 (ASP), en direct ; la parcelle culturale n'est pas la parcelle cadastrale.</p>
   <p><b>Ventes DVF</b> : demandes de valeurs foncières géolocalisées 2021 à 2024 (DGFiP, Etalab), Meuse. Retenues : ventes sans bâti, d'au moins 0,3 ha, à 90 % en terres ou prés, entre 500 et 40 000 €/ha. Prix total divisé par la surface, loué et libre confondus. Les médianes par secteur ne comptent que les ventes d'au moins 0,5 ha.</p>
+  <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.5.1</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.6.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.6.0</b> (22/12/2026) : export en document Word, une ou plusieurs vues avec légende et texte de contexte.</li>
       <li><b>2.5.1</b> (22/12/2026) : icône du lien centrée.</li>
       <li><b>2.5.0</b> (22/12/2026) : PLU et cartes communales ; cultures PAC 2025 ; ventes de terres DVF 2021-2024 avec médianes par secteur ; lien partageable ; sélection de plusieurs parcelles avec fiche cumulée et CSV.</li>
       <li><b>2.4.1</b> (22/12/2026) : boutons + et − retirés ; bouton plein écran à gauche, menu du plein écran collé au bord droit.</li>
@@ -859,6 +886,153 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       '<p class="muted">Surfaces calculées sur la contenance cadastrale, réparties selon les parts estimées sur tracés simplifiés.</p>'+copyOnly;
     copyText=`Sélection de ${L.length} parcelles (${fmtCt(tot)}) : `+L.map(x=>`${x.m.n} ${(x.P.ab?x.P.ab+' ':'')+x.P.s} ${x.P.n}`).join(', ')+'.';
     if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});});
+  // ===== export Word : une ou plusieurs vues, avec légende et texte de contexte =====
+  const blobToURL=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b);});
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const curCfg=()=>({stack:STACK.map(l=>({...l})),lay:new Set([...layersBox.querySelectorAll('.items input:checked')].map(i=>i.dataset.l))});
+  function applyCfg(cfg){STACK=cfg.stack.map(l=>({...l}));layersBox.querySelectorAll('.items input').forEach(i=>{i.checked=cfg.lay.has(i.dataset.l);});syncAll();applyBase();applyVis();}
+  const viewRect=()=>{const vw=visW(),vh=vw*VH/VW;return [V[0]+(V[2]-vw)/2,V[1]+(V[3]-vh)/2,vw,vh];};
+  async function waitData(cfg){const A=new Set(cfg.stack.filter(l=>l.on).map(l=>l.n));const ps=[];const r=viewRect();const bb=[r[0],r[1],r[0]+r[2],r[1]+r[3]];
+    if(A.has('geol'))ps.push(loadGeol());if(cfg.lay.has('dvf'))ps.push(loadDvf());if([...cfg.lay].some(k=>k.startsWith('zaer_')))ps.push(loadZaer());
+    for(const k of ['plu','rpg'])if(cfg.lay.has(k)&&r[2]<WF[k].max)ps.push(wfLoad(k,bb));
+    if(cfg.lay.has('cad')&&r[2]<CADMAX)for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;if(b[0]>bb[2]||b[2]<bb[0]||b[1]>bb[3]||b[3]<bb[1])continue;ps.push(ensureCommune(c.c));}
+    await Promise.all(ps.map(p=>p.catch(()=>{})));setVB();await sleep(60);}
+  let capLock=Promise.resolve();
+  function withCfg(cfg,fn){const run=async()=>{const saved=curCfg();const wasHash=hashReady;hashReady=false;try{applyCfg(cfg);await waitData(cfg);return await fn();}finally{applyCfg(saved);hashReady=wasHash;}};const p=capLock.then(run,run);capLock=p.catch(()=>{});return p;}
+  const CSS=()=>document.querySelector('style').textContent+'\n:root{color-scheme:light!important}svg,svg text{font-family:Arial,Helvetica,sans-serif}';
+  async function snapshot(Wpx){const [x0,y0,vw,vh]=viewRect();const Hpx=Math.round(Wpx*vh/vw);
+    const c=svg.cloneNode(true);c.querySelectorAll('.hide,.cl').forEach(e=>e.remove());
+    const imgs=[...c.querySelectorAll('image')].filter(im=>{const x=+im.getAttribute('x'),y=+im.getAttribute('y'),w=+im.getAttribute('width'),h=+im.getAttribute('height');if(x>x0+vw||x+w<x0||y>y0+vh||y+h<y0){im.remove();return false;}return true;});
+    await Promise.all(imgs.map(async im=>{try{const r=await fetch(im.getAttribute('href'));if(!r.ok)throw 0;im.setAttribute('href',await blobToURL(await r.blob()));}catch(_){im.remove();}}));
+    c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('viewBox',`${x0} ${y0} ${vw} ${vh}`);c.setAttribute('width',Wpx);c.setAttribute('height',Hpx);c.removeAttribute('style');
+    const st=document.createElementNS(NS,'style');st.textContent=CSS();c.insertBefore(st,c.firstChild);
+    const bg=document.createElementNS(NS,'rect');bg.setAttribute('x',x0);bg.setAttribute('y',y0);bg.setAttribute('width',vw);bg.setAttribute('height',vh);bg.setAttribute('fill','#efeee6');c.insertBefore(bg,st.nextSibling);
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)],{type:'image/svg+xml'}));
+    try{const im=new Image();im.src=url;await im.decode();const cv=document.createElement('canvas');cv.width=Wpx;cv.height=Hpx;const g=cv.getContext('2d');g.drawImage(im,0,0,Wpx,Hpx);return cv;}finally{URL.revokeObjectURL(url);}}
+  // échantillonnage de la vue
+  function sampleView(n){const [x0,y0,vw,vh]=viewRect();const nx=n,ny=Math.max(8,Math.round(n*vh/vw));const pts=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)pts.push([x0+(i+.5)*vw/nx,y0+(j+.5)*vh/ny]);return pts;}
+  const kmPerUnit=()=>{const cy=V[1]+V[3]/2;const my=P0.my1-cy*P0.s;const lat=2*Math.atan(Math.exp(my/6378137))-Math.PI/2;return P0.s*Math.cos(lat)/1000;};
+  const share=(pts,fn)=>{const m=new Map();let n=0;for(const [x,y] of pts){const k=fn(x,y);if(k==null)continue;n++;m.set(k,(m.get(k)||0)+1);}return {n,list:[...m].sort((a,b)=>b[1]-a[1]).map(([k,c])=>({k,p:c*100/pts.length}))};};
+  const pcT=p=>p>=10?Math.round(p)+' %':p>=1?Math.round(p)+' %':'moins de 1 %';
+  const joinFr=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+  const zRingCache=new Map();const inZ=(z,x,y)=>{let r=zRingCache.get(z);if(!r){r=rings(z);zRingCache.set(z,r);}const b=r.bb;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&pip(x,y,r.rs);};
+  async function contextText(){await loadGeol().catch(()=>{});await loadDvf().catch(()=>{});
+    const [x0,y0,vw,vh]=viewRect();const k=kmPerUnit();const area=vw*vh*k*k;const pts=sampleView(46);const P=[];
+    const com=share(pts,(x,y)=>{const c=comAt(x,y);return c?c.c:null;});const top=com.list.slice(0,6).map(v=>COM.get(v.k)).filter(Boolean);
+    const meuse=com.list.filter(v=>COM.get(v.k)?.d==='55');const epci=new Map();com.list.forEach(v=>{const c=COM.get(v.k);const e=D.epci[c?.ep];if(e)epci.set(e.n,(epci.get(e.n)||0)+v.p);});
+    let t=`La vue couvre environ ${area<10?fmt(area,1):fmt(Math.round(area))} km² (${fmt(vw*k,1)} km sur ${fmt(vh*k,1)} km). Elle touche ${com.list.length} commune${com.list.length>1?'s':''}`;
+    t+=top.length?`, principalement ${joinFr(top.slice(0,4).map(c=>c.n))}.`:'.';
+    const ep=[...epci].sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);if(ep.length)t+=` Intercommunalité${ep.length>1?'s':''} : ${joinFr(ep)}.`;
+    if(meuse.length<com.list.length&&meuse.length)t+=' Une partie de la vue sort de la Meuse.';P.push(t);
+    const gm=share(pts,(x,y)=>{const g=gmAt(x,y);return g?g.id:null;});
+    if(gm.n){const L=gm.list.filter(v=>v.p>=3);let s=`Géomarché : ${L.length>1?'la zone se partage entre les secteurs ':'la zone est dans le secteur '}${joinFr(L.map(v=>v.k+(L.length>1?` (${pcT(v.p)})`:'')))}.`;
+      if(DV){const [a,b]=[x0+vw,y0+vh];const sales=DV.m.filter(m=>m.x>=x0&&m.x<=a&&m.y>=y0&&m.y<=b&&m.ha>=.5);
+        if(sales.length>=3){const by=t=>sales.filter(m=>m.t===t).map(m=>m.v/m.ha);const parts=[];for(const [tt,lab] of [['terre','terres'],['pré','prés']]){const xs=by(tt);if(xs.length>=3)parts.push(`${lab} ${eur(quant(xs,.5))}/ha (${xs.length} ventes)`);}
+          s+=` ${sales.length} ventes de terres agricoles d'au moins 0,5 ha y sont enregistrées entre 2021 et 2024 (DVF)`+(parts.length?`, avec un prix médian de ${joinFr(parts)}`:'')+'. Ces prix mélangent terres louées et libres.';}}
+      P.push(s);}
+    if(GEO){const g=share(pts,(x,y)=>{const f=geoAt(x,y);return f&&f.n!=='hydro'?f.n:null;});const L=g.list.filter(v=>v.p>=5).slice(0,4);
+      if(L.length){const F=n=>GEO.f.find(f=>f.n===n);P.push(`Géologie (BRGM) : `+L.map(v=>{const f=F(v.k);const nom=splitD(f.d)[0].replace(/\s+/g,' ').replace(/\s+:/g,' :');return `${nom.charAt(0).toLowerCase()+nom.slice(1)} (${v.k}, ${pcT(v.p)})`;}).join(', ')+'.'+(L[0].p>=50?' Une formation domine nettement la zone.':''));}}
+    const zz=[];for(const kk of ORDER){const zs=Z.filter(z=>z.k===kk);if(!zs.length)continue;const hit=new Set();let cov=0;for(const [x,y] of pts){let any=false;for(const z of zs){if(inZ(z,x,y)){hit.add(z);any=true;}}if(any)cov++;}
+      if(hit.size)zz.push({lab:LAB[kk],n:hit.size,cov:cov*100/pts.length,names:[...hit].slice(0,3).map(z=>z.n)});}
+    const ens=new Set();for(const [x,y] of pts)for(const e of D.ens)if(inZ(e,x,y))ens.add(e);
+    if(zz.length||ens.size){let s='Zonages : ';const items=zz.sort((a,b)=>b.cov-a.cov).map(z=>`${z.lab} (${z.n}, ${pcT(z.cov)} de la vue)`);if(ens.size)items.unshift(`${ens.size} espace${ens.size>1?'s':''} naturel${ens.size>1?'s':''} sensible${ens.size>1?'s':''}`);
+      s+=items.slice(0,6).join(', ')+'.';const big=zz.filter(z=>z.cov>=20);if(big.length)s+=' Les plus étendus : '+joinFr(big.slice(0,2).map(z=>`${z.lab} « ${z.names[0]} »`))+'.';P.push(s);}
+    else P.push('Aucun ENS ni zonage environnemental ne touche la vue.');
+    return P;}
+  function layerNotes(cfg){const pts=sampleView(36);const out=[];const A=cfg.stack.filter(l=>l.on).map(l=>l.n);
+    const labs=[...cfg.lay].map(k=>LGL[k]?.l).filter(Boolean);out.push(`Fond${A.length>1?'s':''} : ${joinFr(cfg.stack.filter(l=>l.on).map(l=>BN[l.n]+(l.op<1?` (${Math.round(l.op*100)} %)`:'')))}.`+(labs.length?` Couches affichées : ${labs.join(', ')}.`:' Aucune couche affichée.'));
+    if(cfg.lay.has('plu')){const L=WF.plu;const sh=share(pts,(x,y)=>{const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));if(!f)return null;const p=f.p;return p.typesect?(CCS[p.typesect]||'carte communale'):({U:'zones urbaines (U)',AU:'zones à urbaniser (AU)',A:'zones agricoles (A)',N:'zones naturelles (N)'})[(p.typezone||'').toUpperCase().startsWith('AU')?'AU':(p.typezone||'?')[0].toUpperCase()]||'autres zones';});
+      if(sh.n)out.push('Urbanisme : '+sh.list.slice(0,4).map(v=>`${v.k} ${pcT(v.p)}`).join(', ')+(sh.n<pts.length*.95?` ; ${pcT(100-sh.n*100/pts.length)} de la vue sans document publié ou hors chargement`:'')+'.');}
+    if(cfg.lay.has('rpg')){const L=WF.rpg;const sh=share(pts,(x,y)=>{const f=L.F.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));return f?(RPGG[f.p.code_group]||'autres'):null;});
+      if(sh.n)out.push('Cultures PAC 2025 : '+sh.list.slice(0,5).map(v=>`${v.k.toLowerCase()} ${pcT(v.p)}`).join(', ')+'.');}
+    if([...cfg.lay].some(k=>k.startsWith('zaer_'))&&ZA){const [x0,y0,vw,vh]=viewRect();const n=ZA.z.filter(z=>cfg.lay.has('zaer_'+z.f)&&!(z.bb[0]>x0+vw||z.bb[2]<x0||z.bb[1]>y0+vh||z.bb[3]<y0)).length;out.push(`Énergies renouvelables : ${n} zone${n>1?'s':''} d'accélération dans la vue.`);}
+    return out;}
+  // légende dessinée sous la carte
+  const LGL=Object.fromEntries(GROUPS.flatMap(([,it])=>it.map(([k,l,c])=>[k,{l,c}])));
+  function legendItems(cfg){const it=[];const [x0,y0,vw,vh]=viewRect();const pts=sampleView(30);
+    for(const l of cfg.stack.filter(l=>l.on)){it.push({t:`Fond : ${BN[l.n]}${l.op<1?' ('+Math.round(l.op*100)+' %)':''}`,c:null});
+      if(l.n==='gm'){const s=share(pts,(x,y)=>{const g=gmAt(x,y);return g?g.id:null;});s.list.filter(v=>v.p>=2).forEach(v=>{const g=D.gm.find(g=>g.id===v.k);it.push({t:`Secteur ${v.k}${g.band?' (vallée de la Meuse)':''}`,c:g.col});});}
+      if(l.n==='geol'&&GEO){const s=share(pts,(x,y)=>{const f=geoAt(x,y);return f&&f.n!=='hydro'?f.n:null;});s.list.filter(v=>v.p>=2).slice(0,10).forEach(v=>{const f=GEO.f.find(f=>f.n===v.k);it.push({t:`${f.n} ${splitD(f.d)[0]}`,c:f.c});});}}
+    for(const k of cfg.lay){const L=LGL[k];if(!L)continue;let c=L.c;if(!c||c==='pr'||c==='line'){const s=ZS[k];c=s?s[0]:c==='pr'?'#d45d1e':'#9aa';}if(c&&c.startsWith('var('))c='#3a7fb0';it.push({t:L.l,c,sq:!!(ZS[k]&&ZS[k][1]!=='none')});
+      if(k==='plu')[['U – urbaine','#e53935'],['AU – à urbaniser','#fb8c00'],['A – agricole','#fdd835'],['N – naturelle','#43a047']].forEach(([t,c])=>it.push({t:'   '+t,c}));
+      if(k==='dvf')[['terres','#b9770e'],['prés','#27ae60'],['mixte','#7f8c8d']].forEach(([t,c])=>it.push({t:'   vente : '+t,c,dot:1}));}
+    return it;}
+  function withLegend(cv,items,title){const W=cv.width,pad=Math.round(W/60),fs=Math.round(W/62),lh=Math.round(fs*1.55),cols=W>=1200?3:2;const colW=(W-2*pad)/cols;
+    const g0=document.createElement('canvas').getContext('2d');g0.font=`${fs}px Arial`;
+    const rows=Math.ceil(items.length/cols);const H=cv.height+pad*2+(title?lh:0)+rows*lh;const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(cv,0,0);g.strokeStyle='#999';g.lineWidth=1;g.strokeRect(.5,.5,W-1,cv.height-1);
+    let y=cv.height+pad;g.textBaseline='middle';if(title){g.font=`bold ${fs}px Arial`;g.fillStyle='#13242e';g.fillText(title,pad,y+lh/2);y+=lh;}
+    g.font=`${fs}px Arial`;items.forEach((it,i)=>{const col=Math.floor(i/rows),row=i%rows;const x=pad+col*colW,yy=y+row*lh+lh/2;
+      if(it.c){g.fillStyle=it.c;if(it.dot){g.beginPath();g.arc(x+fs*.6,yy,fs*.45,0,7);g.fill();}else{g.fillRect(x,yy-fs*.4,fs*1.2,fs*.8);g.strokeStyle='rgba(0,0,0,.35)';g.strokeRect(x+.5,yy-fs*.4+.5,fs*1.2-1,fs*.8-1);}}
+      g.fillStyle=it.c?'#13242e':'#13242e';g.font=it.c?`${fs}px Arial`:`bold ${fs}px Arial`;let t=it.t;const max=colW-fs*2;while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2);if(t!==it.t)t=t.trimEnd()+'…';g.fillText(t,x+(it.c?fs*1.6:0),yy);});
+    return out;}
+  // fichier Word (docx) écrit à la main : zip sans compression + XML Office Open
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=t[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};})();
+  function zip(files){const enc=new TextEncoder();const parts=[],cd=[];let off=0;
+    for(const f of files){const name=enc.encode(f.n),data=typeof f.d==='string'?enc.encode(f.d):f.d,crc=CRC(data);
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+      parts.push(new Uint8Array(h.buffer),name,data);
+      const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+      cd.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;}
+    const cdSize=cd.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
+  const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+  function buildDocx(title,sub,ctx,views){const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    const para=(t,o={})=>`<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:''}${o.center?'<w:jc w:val="center"/>':''}${o.after!=null?`<w:spacing w:after="${o.after}"/>`:''}</w:pPr><w:r>${o.b||o.color||o.sz?`<w:rPr>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr>`:''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
+    const img=(rid,id,cx,cy)=>`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Vue ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="vue${id}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    let body=para(title,{style:'Title',center:true})+para(sub,{center:true,color:'5B6870',after:480});
+    body+=para('→ Contexte de la zone',{style:'Heading1'});ctx.forEach(t=>body+=para(t));
+    const rels=[],media=[];
+    views.forEach((v,i)=>{const rid='rIdImg'+(i+1);rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/vue${i+1}.jpg"/>`);media.push({n:`word/media/vue${i+1}.jpg`,d:v.png});
+      const cx=5760000,cy=Math.round(cx*v.h/v.w);body+=para(`→ ${CIRC[i]||i+1} ${v.title}`,{style:'Heading1'});body+=img(rid,i+1,cx,cy);v.notes.forEach(t=>body+=para(t));});
+    body+=para('Sources : IGN (Géoplateforme, cadastre, Plan IGN, orthophotographie), BRGM (carte géologique 1/50 000), INPN et DREAL (zonages), Département de la Meuse (ENS), DGFiP (DVF), ASP (RPG). Croisements calculés sur tracés simplifiés : à vérifier sur les couches d\'origine pour un usage réglementaire.',{color:'5B6870',sz:18});
+    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/><w:color w:val="13242E"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:color w:val="1F6F8B"/></w:rPr></w:style></w:styles>`;
+    return zip([{n:'[Content_Types].xml',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+      {n:'_rels/.rels',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+      {n:'word/_rels/document.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join('')}</Relationships>`},
+      {n:'word/document.xml',d:doc},{n:'word/styles.xml',d:styles},...media]);}
+  const cvPNG=cv=>new Promise(ok=>cv.toBlob(b=>b.arrayBuffer().then(a=>ok(new Uint8Array(a))),'image/jpeg',.88));
+  const cfgTitle=cfg=>{const f=cfg.stack.filter(l=>l.on).map(l=>BN[l.n]+(l.op<1?` ${Math.round(l.op*100)} %`:''));const c=[...cfg.lay].map(k=>LGL[k]?.l).filter(Boolean);return 'Fond '+f.join(' + ')+(c.length?' · '+(c.length>3?c.length+' couches':c.join(', ')):'');};
+  // fenêtre d'export
+  const XV=[];let xvSeq=0;const xm=document.getElementById('xmod'),xl=document.getElementById('xviews');
+  const LAYS=GROUPS.flatMap(([g,it])=>it.map(([k,l])=>({k,l,g})));
+  function xvRow(v,i){return `<div class="xv" data-x="${v.id}"><div class="xth"><canvas width="360" height="250"></canvas><span class="xst">Aperçu…</span></div><div class="xctl">
+      <div class="xhd"><b>Vue ${CIRC[i]||i+1}</b>${XV.length>1?`<button type="button" class="xdel" aria-label="Retirer la vue">Retirer</button>`:''}</div>
+      <p class="k">Fonds (en haut : premier plan)</p><ul class="xst2">${v.cfg.stack.map((l,j)=>`<li><input type="checkbox" data-f="${j}" ${l.on?'checked':''}> <span>${BN[l.n]}</span><button type="button" data-up="${j}" aria-label="Monter">▲</button><button type="button" data-dn="${j}" aria-label="Descendre">▼</button><input type="range" min="10" max="100" step="10" value="${Math.round(l.op*100)}" data-op="${j}" aria-label="Opacité"></li>`).join('')}</ul>
+      <p class="k">Couches</p><div class="xly">${LAYS.map(L=>`<label><input type="checkbox" data-l="${L.k}" ${v.cfg.lay.has(L.k)?'checked':''}> ${esc(L.l)}</label>`).join('')}</div></div></div>`;}
+  function xvRender(){xl.innerHTML=XV.map(xvRow).join('');XV.forEach(v=>xvPreview(v));}
+  const xvT=new Map();
+  function xvPreview(v,delay=0){clearTimeout(xvT.get(v.id));xvT.set(v.id,setTimeout(async()=>{const row=xl.querySelector(`[data-x="${v.id}"]`);if(!row)return;const st=row.querySelector('.xst');st.textContent='Aperçu…';st.style.display='block';
+      try{const cv=await withCfg(v.cfg,()=>snapshot(360));const r=xl.querySelector(`[data-x="${v.id}"] canvas`);if(!r)return;r.height=cv.height;r.getContext('2d').drawImage(cv,0,0);st.style.display='none';}catch(e){st.textContent='Aperçu indisponible';}},delay));}
+  xl.addEventListener('change',e=>{const row=e.target.closest('.xv');if(!row)return;const v=XV.find(v=>v.id===+row.dataset.x);const t=e.target;
+    if(t.dataset.f!==undefined){v.cfg.stack[+t.dataset.f].on=t.checked;if(!v.cfg.stack.some(l=>l.on)){t.checked=true;v.cfg.stack[+t.dataset.f].on=true;}}
+    else if(t.dataset.op!==undefined)v.cfg.stack[+t.dataset.op].op=t.value/100;
+    else if(t.dataset.l){t.checked?v.cfg.lay.add(t.dataset.l):v.cfg.lay.delete(t.dataset.l);}
+    xvPreview(v,400);});
+  xl.addEventListener('click',e=>{const row=e.target.closest('.xv');if(!row)return;const v=XV.find(v=>v.id===+row.dataset.x);const t=e.target;
+    if(t.classList.contains('xdel')){XV.splice(XV.indexOf(v),1);xvRender();return;}
+    const mv=(i,j)=>{if(j<0||j>=v.cfg.stack.length)return;const [l]=v.cfg.stack.splice(i,1);v.cfg.stack.splice(j,0,l);row.outerHTML=xvRow(v,XV.indexOf(v));xvPreview(v,200);};
+    if(t.dataset.up!==undefined)mv(+t.dataset.up,+t.dataset.up-1);else if(t.dataset.dn!==undefined)mv(+t.dataset.dn,+t.dataset.dn+1);});
+  document.getElementById('xadd').addEventListener('click',()=>{if(XV.length>=8)return;XV.push({id:++xvSeq,cfg:curCfg()});xvRender();});
+  const closeX=()=>{xm.classList.add('hide');};
+  document.getElementById('xclose').addEventListener('click',closeX);xm.addEventListener('click',e=>{if(e.target===xm)closeX();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!xm.classList.contains('hide'))closeX();});
+  document.getElementById('zexp').addEventListener('click',()=>{XV.length=0;XV.push({id:++xvSeq,cfg:curCfg()});const c=comAt(V[0]+V[2]/2,V[1]+V[3]/2);
+    document.getElementById('xtitle').value='Note cartographique'+(c?' – '+c.n:'');xm.classList.remove('hide');xvRender();});
+  document.getElementById('xgo').addEventListener('click',async e=>{const b=e.currentTarget,msg=document.getElementById('xmsg');b.disabled=true;
+    try{msg.textContent='Rédaction du contexte…';const ctx=await contextText();const views=[];
+      for(let i=0;i<XV.length;i++){msg.textContent=`Capture de la vue ${i+1} sur ${XV.length}…`;const cfg=XV[i].cfg;
+        const r=await withCfg(cfg,async()=>{const cv=await snapshot(1800);const lg=withLegend(cv,legendItems(cfg),'Légende');return {cv:lg,notes:layerNotes(cfg)};});
+        views.push({png:await cvPNG(r.cv),w:r.cv.width,h:r.cv.height,title:cfgTitle(cfg),notes:r.notes});}
+      msg.textContent='Création du document…';const d=new Date();const title=document.getElementById('xtitle').value.trim()||'Note cartographique';
+      const blob=buildDocx(title,`Carte de la Meuse · ${d.toLocaleDateString('fr-FR')} · ${XV.length} vue${XV.length>1?'s':''}`,ctx,views);
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title.replace(/[\\/:*?"<>|]+/g,'-').slice(0,80)+'.docx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+      msg.textContent='Document téléchargé.';}catch(err){console.error(err);msg.textContent='La création a échoué : '+(err&&err.message||err);}finally{b.disabled=false;}});
   // lien partageable : l'adresse garde le cadrage, les fonds, les couches et la sélection
   function stateHash(){const vw=visW(),vh=vw*VH/VW;const cx=V[0]+V[2]/2,cy=V[1]+V[3]/2;
     const f=STACK.filter(l=>l.on).map(l=>l.n+(l.op<1?'.'+Math.round(l.op*100):'')).join('~');
