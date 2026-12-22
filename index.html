@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meuse – zonages, paysages et cadastre</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<script>try{const t=localStorage.getItem("carte-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(_){}</script>
 <style>
 /* VOICE: outil de travail SAFER, sobre, direct, beaucoup d'air
    IDEA: une table de lecture cartographique, la carte en grand, la fiche à droite comme un registre
    PICTURE: la Meuse et 30 km alentour, frontière marquée, zonages superposables, cadastre au zoom
-   COLOUR and TYPE: fond blanc, terres crème, eau bleue, hachures orange ; Overpass
+   COLOUR and TYPE: fond blanc, terres crème, eau bleue, hachures orange ; police système (SF Pro sur Mac)
    LAYOUT: bandeau de titre centré, carte pleine largeur, colonne droite recherche + fiche + couches */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a20);--ink:light-dark(#13242e,#e6ecef);--mute:light-dark(#5b6870,#9fb0b8);
 --land:light-dark(#fbfbf2,#16262e);--out:light-dark(#efeee6,#0c151a);--line:light-dark(#d8d4c6,#2b3b43);--edge:light-dark(#2a2a24,#e6ecef);
@@ -18,7 +18,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
 .top{text-align:center;padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
 h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
 .top p{margin:0 auto;max-width:900px;color:var(--mute);font-size:15px}
@@ -38,7 +38,7 @@ h2::before{content:"→ ";color:var(--pr)}
 .xmod{position:fixed;inset:0;z-index:2000;background:rgba(10,20,26,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}.xmod.hide{display:none}
 .xbox{background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(980px,100%);padding:18px 22px 20px}
 .xtop{display:flex;justify-content:space-between;align-items:center}.xtop h2{margin:0}.xtop button{border:0;background:none;font-size:20px}
-#xtitle{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:15px Overpass,sans-serif;margin-bottom:12px}
+#xtitle{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:15px var(--font);margin-bottom:12px}
 .xv{display:grid;grid-template-columns:360px 1fr;gap:16px;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 @media(max-width:760px){.xv{grid-template-columns:1fr}}
 .xth{position:relative;align-self:start}.xth canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:var(--out);display:block}
@@ -71,7 +71,7 @@ h2::before{content:"→ ";color:var(--pr)}
 .app.full{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
 .app.full .mapbox{height:100%;border:0}
 .app.full .side{position:absolute;top:10px;right:10px;width:min(400px,calc(100vw - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
-.app.full .menut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);font:700 16px Overpass,sans-serif;cursor:pointer;flex:0 0 auto}
+.app.full .menut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);font:700 16px var(--font);cursor:pointer;flex:0 0 auto}
 .app.full .sbody{overflow-y:auto;min-height:0;padding:6px 18px 24px;border-top:1px solid var(--rule)}
 .app.full.mcol .sbody{display:none}
 .app.full .bm{max-width:calc(100% - min(400px,calc(100vw - 20px)) - 30px)}
@@ -84,12 +84,12 @@ h2::before{content:"→ ";color:var(--pr)}
 .bm label:has(input:focus-visible){outline:2px solid var(--sel);outline-offset:-2px}
 .attr{position:absolute;right:6px;bottom:4px;font-size:11px;color:var(--mute);background:var(--bg);padding:0 6px;border-radius:4px;opacity:.85}
 #hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;display:none;pointer-events:none}
-button{font:600 15px Overpass,sans-serif;min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;padding:0 12px}
+button{font:600 15px var(--font);min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;padding:0 12px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 #tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:4px 8px;border-radius:6px;font-size:13px;max-width:280px;display:none;box-shadow:0 2px 8px #0002}
 label.f{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
-input[type=search],input[type=text],select{width:100%;font:16px Overpass,sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=search],input[type=text],select{width:100%;font:16px var(--font);min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input:disabled,select:disabled{opacity:.5}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:10px}
@@ -131,7 +131,7 @@ a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:3px}
 .uses h3{font-size:17px;margin:0 0 4px}
 .uses h3::before{content:"→ ";color:var(--pr)}
 .uses p{margin:0;color:var(--mute);font-size:15px}
-svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;fill:var(--ink);font-weight:600;pointer-events:none}
+svg text{font-family:var(--font);paint-order:stroke;stroke:var(--land);stroke-linejoin:round;fill:var(--ink);font-weight:600;pointer-events:none}
 #map.photo text{stroke:#000a;fill:#fff}
 .tx-o{fill:var(--mute)}
 .nb{fill:light-dark(#f2f1ea,#121f26);stroke:var(--line);vector-effect:non-scaling-stroke}
@@ -183,11 +183,83 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 #map.photo .dlab text{fill:#fff}
 .hide{display:none}
 @media(prefers-reduced-motion:no-preference){.ens,.com{transition:stroke-width .15s}}
+
+/* ===== DA Apple · Liquid Glass ===== */
+:root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,system-ui,sans-serif;
+--acc:light-dark(#007aff,#0a84ff);--bg:light-dark(#f2f2f7,#000000);--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));
+--sep:light-dark(rgba(60,60,67,.16),rgba(84,84,88,.55));--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#a1a1a6);--rule:var(--sep);
+--glass:light-dark(rgba(255,255,255,.66),rgba(28,28,30,.62));--glass2:light-dark(rgba(255,255,255,.86),rgba(32,32,34,.86));
+--gbrd:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.13));--ghi:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));
+--gsh:0 10px 30px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.5)),0 1px 3px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.4))}
+body{font-family:var(--font);background:var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+svg text{font-family:var(--font)}
+button,input,select{font-family:var(--font)}
+.bm,.ovt,.ovp.open .ovb,#hint,#hint2,#toast,#tip,.attr,.app.full .side,.xbox,.thm{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--gbrd);box-shadow:var(--gsh),inset 0 1px 0 var(--ghi)}
+.ovp.open .ovb,.app.full .side,.xbox,#tip{background:var(--glass2)}
+.top{position:relative;padding:14px 64px 12px;border-bottom:1px solid var(--sep);background:var(--bg)}
+h1{font-weight:700;letter-spacing:-.02em;font-size:clamp(21px,2.2vw,28px)}
+.thm{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-width:40px;min-height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
+.thm svg{display:block}
+.bm{border-radius:22px;padding:3px;gap:2px;overflow:visible}
+.bm label{min-height:34px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--ink);transition:background .15s}
+.bm label:hover{background:var(--fill)}
+.bm label:has(input:checked){background:light-dark(#ffffff,rgba(255,255,255,.24));color:var(--ink);box-shadow:0 2px 8px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.45)),inset 0 1px 0 var(--ghi)}
+.bm label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:1px}
+.ovt{width:44px;height:44px;border-radius:14px;color:var(--ink)}
+.ovt:hover{background:var(--glass2)}
+.ovp.open .ovb{border-radius:18px;padding:14px 16px}
+.ovl li{border:0;background:var(--fill);border-radius:12px}
+.ovl li.drag{background:var(--card);border:1px solid var(--acc)}
+.attr{border-radius:8px;padding:1px 8px;opacity:1;color:var(--mute)}
+#hint,#hint2{border-radius:999px;color:var(--ink)}
+#toast{border-radius:999px;color:var(--ink)}
+#tip{border-radius:10px;color:var(--ink);padding:6px 10px}
+.side{padding:16px 16px 40px;background:var(--bg)}
+.side>section,.sbody>section{background:var(--card);border-radius:16px;padding:14px 16px 12px;margin-bottom:14px;box-shadow:0 1px 2px light-dark(rgba(0,0,0,.05),rgba(0,0,0,.4))}
+.side>section.hide,.sbody>section.hide{display:none}
+h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+h2::before{content:none}
+.uses h3::before{content:none}
+label.f{color:var(--mute)}
+input[type=search],input[type=text],select{border:1px solid transparent;background:var(--fill);border-radius:10px;color:var(--ink)}
+input[type=search]:focus,input[type=text]:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px light-dark(rgba(0,122,255,.22),rgba(10,132,255,.35))}
+button{border:0;background:var(--fill);color:var(--acc);border-radius:10px;font-weight:600}
+button:hover:not(:disabled){filter:brightness(.96)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc)}
+#pgo:not(:disabled),.xprim{background:var(--acc);color:#fff}
+.lnk,a{color:var(--acc);text-decoration:none}
+.lnk:hover,a:hover{text-decoration:underline;text-decoration-color:currentColor}
+details.grp{border-top:1px solid var(--sep)}
+details.grp:first-child{border-top:0}
+details.grp summary::after{content:"›";font-size:20px;line-height:1;transition:transform .2s}
+details.grp[open] summary::after{transform:rotate(90deg)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
+#card h3{font-size:19px;font-weight:700;letter-spacing:-.015em}
+.tbd{color:light-dark(#c2410c,#ff9f0a)}
+.app.full .side{border-radius:20px}
+.app.full .menut{background:transparent;color:var(--ink);font-weight:600}
+.app.full .sbody{border-top:1px solid var(--sep);padding:10px 10px 16px}
+.app.full .sbody>section{margin-bottom:10px}
+.band .uses>div{background:var(--card);border-radius:16px;padding:16px}
+.notes{background:var(--card);border-radius:16px;margin:0 max(5vw,16px) 40px}
+@media(min-width:1340px){.notes{margin:0 auto 40px}}
+.prl li{border-bottom:1px solid var(--sep)}
+.ver summary{cursor:pointer}
+.xmod{background:light-dark(rgba(0,0,0,.25),rgba(0,0,0,.55));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.xbox{border-radius:24px}
+.xv{border:0;background:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.06));border-radius:16px}
+.xly{border:0;background:var(--fill);border-radius:10px}
+.xth canvas{border:0;border-radius:12px}
+.xst2 button{border-radius:8px}
+#xtitle{border:1px solid transparent;background:var(--fill);border-radius:10px}
+@media (prefers-reduced-transparency:reduce){.bm,.ovt,.ovp.open .ovb,#hint,#hint2,#toast,#tip,.attr,.app.full .side,.xbox,.thm{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Meuse : zonages, paysages et cadastre</h1>
+  <button id="thm" class="thm" type="button" aria-label="Passer en mode sombre" title="Mode clair / sombre"></button>
 </header>
 
 <div class="app">
@@ -303,8 +375,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.6.1</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.0.0</b> (22/12/2026) : nouvelle présentation façon Apple (verre dépoli), bouton mode clair / sombre.</li>
       <li><b>2.6.1</b> (22/12/2026) : export Word : texte de contexte détaillé par thème, cultures PAC en légende avec leurs couleurs.</li>
       <li><b>2.6.0</b> (22/12/2026) : export en document Word, une ou plusieurs vues avec légende et texte de contexte.</li>
       <li><b>2.5.1</b> (22/12/2026) : icône du lien centrée.</li>
@@ -325,6 +398,11 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   </details>
 </section>
 
+<script>{const b=document.getElementById('thm');const SUN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',MOON='<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4a8.6 8.6 0 1 0 11.2 11.2z"/></svg>';
+  const cur=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const paint=()=>{const d=cur()==='dark';b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Passer en mode clair':'Passer en mode sombre');};
+  b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('carte-theme',n);}catch(_){}paint();});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);paint();}</script>
 <script>window.LIVE_TILES=1;{const hh=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');};hh();addEventListener('resize',hh);}</script>
 <script>
 {
