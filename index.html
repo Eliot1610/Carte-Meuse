@@ -387,8 +387,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.2</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.3</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.0.3</b> (22/12/2026) : zoom à la molette progressif et fluide.</li>
       <li><b>3.0.2</b> (22/12/2026) : bouton ✕ pour fermer une fiche (parcelle, zone, commune…) et la sélection de parcelles.</li>
       <li><b>3.0.1</b> (22/12/2026) : navigation plus fluide en plein écran et avec le panneau de superposition ouvert.</li>
       <li><b>3.0.0</b> (22/12/2026) : nouvelle présentation façon Apple (verre dépoli), bouton mode clair / sombre.</li>
@@ -732,7 +733,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   [G.gm,G.com,G.prp,G.riv,G.ens,G.e54].forEach(g=>g.querySelectorAll('path').forEach(e=>reg(e)));zEls.forEach(e=>reg(e));
   // vue
   const norm4=()=>{const ar=CW/CH;let [x,y,w,h]=V;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;V=[cx-w/2,cy-h/2,w,h];};
-  let commitT=0,raf=0,lastCommit=0;
+  let commitT=0,raf=0,lastCommit=0,ZT=null,zA=null,zr=0,zt0=0;
   const setVB=()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(commitT);commitT=0;norm4();mapw.style.transform='';svg.setAttribute('viewBox',V.map(v=>+v.toFixed(3)).join(' '));RV=V.slice();lastCommit=performance.now();K=CW/V[2]||1;
     if(K!==lastK){lastK=K;
     G.txt.setAttribute('font-size',(13/K).toFixed(2));G.txt.setAttribute('stroke-width',(3/K).toFixed(2));
@@ -749,8 +750,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   // pendant un geste : on décale l'image déjà dessinée (rapide), on redessine quand le geste se pose
   const frame=()=>{raf=0;if(!RV)return setVB();norm4();const s=RV[2]/V[2],k=CW/RV[2];
     const tx=s*k*(RV[0]-V[0]),ty=s*k*(RV[1]-V[1]);
-    const mx=(CW-VW)/2,my=(CH-VH)/2;const far=s>1.8||tx>mx||ty>my||tx+s*CW<CW-mx||ty+s*CH<CH-my;
-    if(far||performance.now()-lastCommit>700){setVB();return;}
+    const mx=(CW-VW)/2,my=(CH-VH)/2;const far=s>(ZT?2.6:1.8)||tx>mx||ty>my||tx+s*CW<CW-mx||ty+s*CH<CH-my;
+    if(far||(!ZT&&performance.now()-lastCommit>700)){setVB();return;}
     mapw.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(5)})`;
     clearTimeout(commitT);commitT=setTimeout(()=>{if(!drag&&!pinch)setVB();else commitT=0;},160);};
   const moveView=()=>{if(!raf)raf=requestAnimationFrame(frame);};
@@ -910,11 +911,19 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     if(cm==='geol'){const p=toVB(ev);showGeoPoint(p.x,p.y,{...d}).catch(()=>{});return;}
     if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.za!==undefined)showZa(+d.za);else if(d.wf)showWf(d.wf);else if(d.dv!==undefined)showDvf(+d.dv);else if(d.c)showCom(d.c,false);});
   // zoom et déplacement
-  function zoomTo(x,y,w,h){const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
-  function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,(LIVE?.4:3)*F),Math.max(V0[2],V0[3]*VW/VH)*1.5*F),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];moveView();}
+  function zoomTo(x,y,w,h){stopZoom();const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
+  const clampW=w=>Math.min(Math.max(w,(LIVE?.4:3)*F),Math.max(V0[2],V0[3]*VW/VH)*1.5*F);
+  // zoom molette progressif : la vue glisse vers la largeur visée, le point sous la souris reste fixe
+  function stopZoom(){if(zr)cancelAnimationFrame(zr);zr=0;ZT=null;zt0=0;}
+  function zoomStep(t){zr=0;if(!ZT)return;const dt=zt0?Math.min(34,t-zt0):16;zt0=t;const a=1-Math.exp(-dt/75);
+    const lw=Math.log(V[2]),lt=Math.log(ZT);const done=Math.abs(lt-lw)<.003;const nw=done?ZT:Math.exp(lw+(lt-lw)*a),r=V[3]/V[2];
+    V=[zA.x-zA.fx*nw,zA.y-zA.fy*nw*r,nw,nw*r];if(raf){cancelAnimationFrame(raf);raf=0;}
+    if(done){ZT=null;zt0=0;}frame();if(ZT)zr=requestAnimationFrame(zoomStep);}
+  function zoomAt(f,cx,cy){stopZoom();const nw=clampW(V[2]*f),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];moveView();}
   const toVB=ev=>{const r=mapbox.getBoundingClientRect();const k=CW/V[2];return {x:V[0]+(ev.clientX-r.left+(CW-VW)/2)/k,y:V[1]+(ev.clientY-r.top+(CH-VH)/2)/k};};
-  svg.addEventListener('wheel',ev=>{ev.preventDefault();const dy=ev.deltaY*(ev.deltaMode===1?33:ev.deltaMode===2?400:1);if(!dy)return;const f=Math.min(1.2,Math.max(1/1.2,Math.exp(dy*0.0018)));const p=toVB(ev);zoomAt(f,p.x,p.y);},{passive:false});
-  svg.addEventListener('pointerdown',ev=>{pts.set(ev.pointerId,ev);moved=false;tip.style.display='none';
+  svg.addEventListener('wheel',ev=>{ev.preventDefault();const dy=ev.deltaY*(ev.deltaMode===1?33:ev.deltaMode===2?400:1);if(!dy)return;const f=Math.min(1.5,Math.max(1/1.5,Math.exp(dy*0.0022)));const p=toVB(ev);
+    ZT=clampW((ZT||V[2])*f);zA={x:p.x,y:p.y,fx:(p.x-V[0])/V[2],fy:(p.y-V[1])/V[3]};if(!zr)zr=requestAnimationFrame(zoomStep);},{passive:false});
+  svg.addEventListener('pointerdown',ev=>{stopZoom();pts.set(ev.pointerId,ev);moved=false;tip.style.display='none';
     if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};drag=null;return;}
     drag={x:ev.clientX,y:ev.clientY,v:V.slice()};});
   svg.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,ev);
