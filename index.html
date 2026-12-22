@@ -167,7 +167,6 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
     <div class="zoom">
       <button id="zin" aria-label="Zoomer">+</button>
       <button id="zout" aria-label="Dézoomer">−</button>
-      <button id="zres" aria-label="Vue d'ensemble de la Meuse" title="Vue d'ensemble de la Meuse">⌂</button>
       <button id="zfull" aria-label="Plein écran" title="Plein écran">⤢</button>
     </div>
     <div class="attr" id="attr"></div>
@@ -240,8 +239,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
   <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.2.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.2.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.2.1</b> (22/12/2026) : bouton de recentrage retiré.</li>
       <li><b>2.2.0</b> (22/12/2026) : mode plein écran avec menu repliable ; ouverture en photo, toutes couches décochées ; texte d'introduction retiré.</li>
       <li><b>2.1.2</b> (22/12/2026) : à l'ouverture, carte cadrée sur la Meuse, zonages décochés et menus repliés ; noms des grandes villes retirés.</li>
       <li><b>2.1.1</b> (22/12/2026) : noms des communautés de communes lisibles en mode clair comme en mode sombre.</li>
@@ -635,7 +635,6 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const mid=()=>[V[0]+V[2]/2,V[1]+V[3]/2];
   document.getElementById('zin').onclick=()=>zoomAt(1/1.5,...mid());
   document.getElementById('zout').onclick=()=>zoomAt(1.5,...mid());
-  document.getElementById('zres').onclick=()=>zoomTo(...VM);
   // plein écran : carte sur tout l'écran, menu repliable par-dessus
   {const app=document.querySelector('.app'),side=document.querySelector('.side'),fb=document.getElementById('zfull');
     const body=document.createElement('div');body.className='sbody';while(side.firstChild)body.appendChild(side.firstChild);
