@@ -22,7 +22,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,san
 .top{text-align:center;padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
 h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
 .top p{margin:0 auto;max-width:900px;color:var(--mute);font-size:15px}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);height:calc(100vh - 92px);min-height:560px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);height:calc(100vh - var(--hh,92px));min-height:560px}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.mapbox{height:72vh}}
 .mapbox{position:relative;border-right:1px solid var(--rule);min-height:0;overflow:hidden;overflow:clip;background:var(--out);contain:strict}
 @media(max-width:900px){.mapbox{contain:layout paint}}
@@ -34,7 +34,16 @@ h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4
 .side>section{margin-bottom:24px}
 h2{font-size:19px;margin:0 0 10px;font-weight:800}
 h2::before{content:"→ ";color:var(--pr)}
-.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:6}
+.menut{display:none}
+.app.full{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
+.app.full .mapbox{height:100%;border:0}
+.app.full .side{position:absolute;top:10px;right:64px;width:min(400px,calc(100vw - 84px));max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
+.app.full .menut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);font:700 16px Overpass,sans-serif;cursor:pointer;flex:0 0 auto}
+.app.full .sbody{overflow-y:auto;min-height:0;padding:6px 18px 24px;border-top:1px solid var(--rule)}
+.app.full.mcol .sbody{display:none}
+.app.full .bm{max-width:calc(100% - 80px - min(400px,calc(100vw - 84px)) - 20px)}
+@media(max-width:900px){.app.full .side{right:58px;width:calc(100vw - 72px)}.app.full .bm{top:auto;bottom:28px;max-width:calc(100% - 20px)}}
 .bm{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);max-width:calc(100% - 80px)}
 .bm label{display:flex;align-items:center;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}
 .bm input{position:absolute;opacity:0;pointer-events:none}
@@ -143,23 +152,23 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 <body>
 <header class="top">
   <h1>Meuse : zonages, paysages et cadastre</h1>
-  <p>Trouve une commune ou une parcelle et vois ce qui la concerne : ENS, ZNIEFF, Natura 2000, sites protégés, paysages, secteur géomarché. La Meuse en détail, 30 km autour pour le contexte.</p>
 </header>
 
 <div class="app">
   <div class="mapbox">
     <div id="mapw"><svg id="map" role="img" aria-label="Carte de la Meuse et de ses abords avec les zonages environnementaux, paysagers et le cadastre"></svg></div>
     <div class="bm" role="radiogroup" aria-label="Fond de carte">
-      <label><input type="radio" name="bm" value="simple" checked>Simple</label>
+      <label><input type="radio" name="bm" value="simple">Simple</label>
       <label><input type="radio" name="bm" value="plan">Plan IGN</label>
-      <label><input type="radio" name="bm" value="photo">Photo</label>
+      <label><input type="radio" name="bm" value="photo" checked>Photo</label>
       <label><input type="radio" name="bm" value="gm">Géomarché</label>
       <label><input type="radio" name="bm" value="geol">Géologie</label>
     </div>
     <div class="zoom">
       <button id="zin" aria-label="Zoomer">+</button>
       <button id="zout" aria-label="Dézoomer">−</button>
-      <button id="zres" aria-label="Vue d'ensemble">⤢</button>
+      <button id="zres" aria-label="Vue d'ensemble de la Meuse" title="Vue d'ensemble de la Meuse">⌂</button>
+      <button id="zfull" aria-label="Plein écran" title="Plein écran">⤢</button>
     </div>
     <div class="attr" id="attr"></div>
     <div id="tip"></div>
@@ -231,8 +240,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
   <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.1.2</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.2.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.2.0</b> (22/12/2026) : mode plein écran avec menu repliable ; ouverture en photo, toutes couches décochées ; texte d'introduction retiré.</li>
       <li><b>2.1.2</b> (22/12/2026) : à l'ouverture, carte cadrée sur la Meuse, zonages décochés et menus repliés ; noms des grandes villes retirés.</li>
       <li><b>2.1.1</b> (22/12/2026) : noms des communautés de communes lisibles en mode clair comme en mode sombre.</li>
       <li><b>2.1.0</b> (22/12/2026) : couche ZAER (énergies renouvelables) ; carte plus fluide avec beaucoup de couches.</li>
@@ -243,7 +253,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   </details>
 </section>
 
-<script>window.LIVE_TILES=1;</script>
+<script>window.LIVE_TILES=1;{const hh=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');};hh();addEventListener('resize',hh);}</script>
 <script>
 {
 const LIVE=!!window.LIVE_TILES;
@@ -418,7 +428,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     if(c)return `<span class="sw" style="background:${c}${key==='riv'?';height:4px':''}"></span>`;const s=ZS[key]||ZS.rnr;
     return `<span class="sw" style="border:2px ${s[3]?'dashed':'solid'} ${s[0]};background:${s[1]==='none'?'transparent':s[1]}${s[1]==='none'?'':';opacity:.85'}"></span>`;};
   layersBox.innerHTML=GROUPS.map(([g,items],gi)=>`<details class="grp" data-g="${gi}"><summary><input type="checkbox" class="all" aria-label="Tout ${esc(g)}"> ${esc(g)}</summary><div class="items">`+
-    items.map(([key,lab,c,on,keys])=>`<label><input type="checkbox" data-l="${key}" data-keys="${(keys||[key]).join(',')}" ${on&&g==='Repères'?'checked':''}> ${swatch(key,c)} ${esc(lab)}</label>`).join('')+'</div></details>').join('');
+    items.map(([key,lab,c,on,keys])=>`<label><input type="checkbox" data-l="${key}" data-keys="${(keys||[key]).join(',')}" > ${swatch(key,c)} ${esc(lab)}</label>`).join('')+'</div></details>').join('');
   const syncAll=()=>layersBox.querySelectorAll('details.grp').forEach(d=>{const cs=[...d.querySelectorAll('.items input')];const n=cs.filter(c=>c.checked).length;const a=d.querySelector('.all');a.checked=n===cs.length;a.indeterminate=n>0&&n<cs.length;});
   layersBox.addEventListener('click',e=>{if(e.target.classList.contains('all'))e.stopPropagation();});
   layersBox.addEventListener('change',e=>{if(e.target.classList.contains('all')){e.target.closest('details').querySelectorAll('.items input').forEach(c=>c.checked=e.target.checked);}syncAll();applyVis();});
@@ -626,6 +636,23 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('zin').onclick=()=>zoomAt(1/1.5,...mid());
   document.getElementById('zout').onclick=()=>zoomAt(1.5,...mid());
   document.getElementById('zres').onclick=()=>zoomTo(...VM);
+  // plein écran : carte sur tout l'écran, menu repliable par-dessus
+  {const app=document.querySelector('.app'),side=document.querySelector('.side'),fb=document.getElementById('zfull');
+    const body=document.createElement('div');body.className='sbody';while(side.firstChild)body.appendChild(side.firstChild);
+    const mt=document.createElement('button');mt.className='menut';mt.type='button';mt.setAttribute('aria-expanded','false');mt.innerHTML='<span>Menu : couches, recherche, fiches</span><span aria-hidden="true">▾</span>';
+    side.appendChild(mt);side.appendChild(body);
+    const setMenu=open=>{app.classList.toggle('mcol',!open);mt.setAttribute('aria-expanded',open);mt.lastChild.textContent=open?'▴':'▾';};
+    mt.addEventListener('click',()=>setMenu(app.classList.contains('mcol')));
+    let viaApi=false;
+    const enter=()=>{app.classList.add('full');setMenu(false);fb.textContent='✕';fb.setAttribute('aria-label','Quitter le plein écran');fb.title='Quitter le plein écran';
+      if(app.requestFullscreen){app.requestFullscreen().then(()=>{viaApi=true;}).catch(()=>{});}};
+    const leave=()=>{app.classList.remove('full','mcol');fb.textContent='⤢';fb.setAttribute('aria-label','Plein écran');fb.title='Plein écran';
+      if(viaApi&&document.fullscreenElement){viaApi=false;document.exitFullscreen().catch(()=>{});}};
+    fb.addEventListener('click',()=>app.classList.contains('full')?leave():enter());
+    document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&viaApi){viaApi=false;leave();}});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('full')&&!document.fullscreenElement)leave();});
+    // une fiche qui s'affiche ouvre le menu pour qu'on la voie
+    new MutationObserver(()=>{if(app.classList.contains('full')&&card.innerHTML.trim()){setMenu(true);requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));}}).observe(card,{childList:true});}
   // légendes et chiffres
   const cnt={};D.ens.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);
   document.getElementById('legend').innerHTML=Object.keys(D.cat).map(t=>`<li><span class="sw" style="background:${COL[t]}"></span>${esc(D.cat[t])}<b>${cnt[t]||0}</b></li>`).join('');
@@ -636,7 +663,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('prl').innerHTML=D.pr.slice().sort((a,b)=>b.km2-a.km2).map(p=>`<li><button class="lnk" data-pr="${esc(p.id)}">${esc(p.n)}</button><small>${fmt(p.km2)} km² dans la zone${p.share<95?' · '+p.share+' % du périmètre':''}</small></li>`).join('');
   document.getElementById('prl').addEventListener('click',ev=>{const id=ev.target.dataset.pr;if(!id)return;clearOn();mark(`[data-id="${id}"]`);ensureOn('prp');
     const p=svg.querySelector(`[data-id="${id}"]`).getBBox();zoomTo(p.x-20,p.y-20,p.width+40,p.height+40);mapbox.scrollIntoView({behavior:'smooth',block:'center'});});
-  setBase('simple');zoomTo(...VM);
+  setBase('photo');zoomTo(...VM);
 });
 }
 </script>
