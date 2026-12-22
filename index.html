@@ -256,6 +256,11 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
 .xth canvas{border:0;border-radius:12px}
 .xst2 button{border-radius:8px}
 #xtitle{border:1px solid transparent;background:var(--fill);border-radius:10px}
+.hasx{position:relative}
+.xclose{position:absolute;top:12px;right:12px;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--mute);z-index:1}
+.xclose:hover:not(:disabled){color:var(--ink);filter:none;background:light-dark(rgba(118,118,128,.2),rgba(118,118,128,.36))}
+.xclose[hidden]{display:none}
+#card>:nth-child(-n+2),#selsec>h2{padding-right:34px}
 @media (prefers-reduced-transparency:reduce){.bm,.ovt,.ovp.open .ovb,#hint,#hint2,#toast,#tip,.attr,.app.full .side,.xbox,.thm{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
@@ -321,15 +326,19 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
       </div>
       <div class="row2"><p id="pmsg">Choisis d'abord une commune de la Meuse.</p><button id="pgo" disabled>Localiser</button></div>
     </section>
-    <section id="selsec" class="hide">
+    <section id="selsec" class="hide hasx">
+      <button id="selx" class="xclose" type="button" aria-label="Fermer la sélection (vider)" title="Fermer la sélection"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:block"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
       <h2>Sélection de parcelles</h2>
       <p class="k" id="selsum"></p>
       <ul id="sellist" class="sellist"></ul>
       <div class="acts"><button id="seldet">Fiche cumulée</button><button id="selcsv">Télécharger (CSV)</button><button id="selclr">Vider</button></div>
     </section>
-    <section id="card" aria-live="polite">
+    <section id="cardw" class="hasx">
+      <button id="cclose" class="xclose" type="button" aria-label="Fermer la fiche" title="Fermer la fiche" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:block"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+      <div id="card" aria-live="polite">
       <h3>Clique sur la carte</h3>
       <p class="muted">Une commune, un site ou une parcelle : sa fiche s'affiche ici, avec un bouton pour copier le résumé.</p>
+      </div>
     </section>
     <section id="geoleg" class="hide">
       <h2>Géologie (BRGM, 1/50 000)</h2>
@@ -378,8 +387,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.1</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.2</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.0.2</b> (22/12/2026) : bouton ✕ pour fermer une fiche (parcelle, zone, commune…) et la sélection de parcelles.</li>
       <li><b>3.0.1</b> (22/12/2026) : navigation plus fluide en plein écran et avec le panneau de superposition ouvert.</li>
       <li><b>3.0.0</b> (22/12/2026) : nouvelle présentation façon Apple (verre dépoli), bouton mode clair / sombre.</li>
       <li><b>2.6.1</b> (22/12/2026) : export Word : texte de contexte détaillé par thème, cultures PAC en légende avec leurs couleurs.</li>
@@ -765,6 +775,13 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const acts=(x,y,z)=>`<div class="acts"><button id="copy">Copier le résumé</button><button id="clink">Copier le lien vers cette vue</button><a class="gp" href="${esc(gpLink(x,y,z))}" target="_blank" rel="noopener">Voir sur Géoportail (photo HD + cadastre)</a></div>`;
   const copyOnly='<div class="acts"><button id="copy">Copier le résumé</button></div>';
   const clearOn=()=>{curSel=null;svg.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));};
+  // fermer la fiche : retire le surlignage et remet le texte d'accueil
+  const CARD0=card.innerHTML;
+  {const cc=document.getElementById('cclose'),DEF=CARD0;
+    new MutationObserver(()=>{cc.hidden=card.innerHTML===DEF;}).observe(card,{childList:true});
+    cc.addEventListener('click',()=>{++cardSeq;clearOn();if(GEO)GEO.sel.innerHTML='';
+      if(gIn.classList.contains('hl')){gIn.classList.remove('hl');gIn.querySelectorAll('.geo.hi').forEach(x=>x.classList.remove('hi'));document.querySelectorAll('#geol li.on').forEach(x=>x.classList.remove('on'));}
+      lastD=null;copyText='';card.innerHTML=DEF;saveHash();});}
   const mark=sel=>svg.querySelectorAll(sel).forEach(n=>n.classList.add('on'));
   const ensLi=c=>{const e=ENS.get(c);return e?`<li><a href="#" class="lnk" data-go-e="${esc(c)}">${esc(e.n)}</a> <span class="ha">${esc(c)}</span></li>`:''};
   const e54Li=c=>{const e=E54.get(c);return e?`<li><a href="#" class="lnk" data-go-f="${esc(c)}">${esc(e.n)}</a> <span class="ha">${esc(c)}</span></li>`:''};
@@ -924,7 +941,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&viaApi){viaApi=false;leave();}});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.classList.contains('full')&&!document.fullscreenElement)leave();});
     // une fiche qui s'affiche ouvre le menu pour qu'on la voie
-    new MutationObserver(()=>{if(app.classList.contains('full')&&card.innerHTML.trim()){setMenu(true);requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));}}).observe(card,{childList:true});}
+    new MutationObserver(()=>{if(app.classList.contains('full')&&card.innerHTML!==CARD0){setMenu(true);requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));}}).observe(card,{childList:true});}
   // légendes et chiffres
   const cnt={};D.ens.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);
   document.getElementById('legend').innerHTML=Object.keys(D.cat).map(t=>`<li><span class="sw" style="background:${COL[t]}"></span>${esc(D.cat[t])}<b>${cnt[t]||0}</b></li>`).join('');
@@ -947,6 +964,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   async function selToggleIdu(id,show){const i=await selectIdu(id,false);if(i==null)return;if(!SEL.has(id))selToggle(id.slice(0,5),i);}
   document.getElementById('sellist').addEventListener('click',e=>{const id=e.target.dataset.sdel;if(!id)return;const v=SEL.get(id);if(v)selToggle(v.code,v.i);});
   document.getElementById('selclr').addEventListener('click',()=>{for(const [,v] of [...SEL])selToggle(v.code,v.i);});
+  document.getElementById('selx').addEventListener('click',()=>document.getElementById('selclr').click());
   async function parcelInfo(code,i){const P=CAD.get(code)[i];const m=COM.get(code);const pbb=bbOf(P.rings);const [cx,cy]=centroid(P.rings);const g=gmAt(cx,cy);
     const ens=D.ens.filter(e=>touches(P.rings,pbb,e)).map(e=>e.n+' ('+e.c+')');const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>LAB[z.k]+' : '+z.n);
     let geo=[],plu=[],rpg=[],dv=[];try{await loadGeol();geo=geoShares(P.rings,pbb).map(v=>({t:v.f.n+' '+v.f.d,p:v.p}));}catch(_){}
