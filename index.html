@@ -34,9 +34,9 @@ h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4
 .side>section{margin-bottom:24px}
 h2{font-size:19px;margin:0 0 10px;font-weight:800}
 h2::before{content:"→ ";color:var(--pr)}
-.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:6}
 .menut{display:none}
-.ovp{position:absolute;left:10px;top:62px;z-index:6}
+.lcol{position:absolute;left:10px;top:62px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.ovp{position:relative}
 .ovt{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .ovp.open .ovt{display:none}.ovb{display:none}
 .ovp.open .ovb{display:flex;flex-direction:column;gap:10px;width:250px;padding:12px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:14px}
@@ -51,12 +51,13 @@ h2::before{content:"→ ";color:var(--pr)}
 .ovl li:not(.on) .rg{display:none}.ovl li:not(.on) .nm{color:var(--mute)}
 .app.full{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
 .app.full .mapbox{height:100%;border:0}
-.app.full .side{position:absolute;top:10px;right:64px;width:min(400px,calc(100vw - 84px));max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
+.app.full .side{position:absolute;top:10px;right:10px;width:min(400px,calc(100vw - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
 .app.full .menut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);font:700 16px Overpass,sans-serif;cursor:pointer;flex:0 0 auto}
 .app.full .sbody{overflow-y:auto;min-height:0;padding:6px 18px 24px;border-top:1px solid var(--rule)}
 .app.full.mcol .sbody{display:none}
-.app.full .bm{max-width:calc(100% - 80px - min(400px,calc(100vw - 84px)) - 20px)}
-@media(max-width:900px){.app.full .side{right:58px;width:calc(100vw - 72px)}.app.full .bm{top:auto;bottom:28px;max-width:calc(100% - 20px)}}
+.app.full .bm{max-width:calc(100% - min(400px,calc(100vw - 20px)) - 30px)}
+.bm{max-width:calc(100% - 20px)}
+@media(max-width:900px){.app.full .side{right:10px;width:calc(100vw - 72px)}.app.full .bm{top:auto;bottom:28px;max-width:calc(100% - 20px)}}
 .bm{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);max-width:calc(100% - 80px)}
 .bm label{display:flex;align-items:center;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}
 .bm input{position:absolute;opacity:0;pointer-events:none}
@@ -177,6 +178,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       <label><input type="radio" name="bm" value="gm">Géomarché</label>
       <label><input type="radio" name="bm" value="geol">Géologie</label>
     </div>
+    <div class="lcol" id="lcol">
     <div class="ovp" id="ovp">
       <button id="ovt" class="ovt" type="button" aria-expanded="false" aria-controls="ovb" title="Superposer un deuxième fond">◧</button>
       <div class="ovb" id="ovb">
@@ -185,10 +187,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
         <ul id="ovl" class="ovl"></ul>
       </div>
     </div>
-    <div class="zoom">
-      <button id="zin" aria-label="Zoomer">+</button>
-      <button id="zout" aria-label="Dézoomer">−</button>
-      <button id="zfull" aria-label="Plein écran" title="Plein écran">⤢</button>
+    <button id="zfull" class="ovt" type="button" aria-label="Plein écran" title="Plein écran">⤢</button>
     </div>
     <div class="attr" id="attr"></div>
     <div id="tip"></div>
@@ -259,8 +258,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.4.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.4.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.4.1</b> (22/12/2026) : boutons + et − retirés ; bouton plein écran à gauche, menu du plein écran collé au bord droit.</li>
       <li><b>2.4.0</b> (22/12/2026) : superposition de plusieurs fonds, ordre au glisser-déposer et opacité par fond.</li>
       <li><b>2.3.0</b> (22/12/2026) : superposition de deux fonds avec réglage de l'opacité et de l'ordre.</li>
       <li><b>2.2.2</b> (22/12/2026) : mention de fréquentation retirée des sources.</li>
@@ -433,7 +433,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     if(window.renderStack)renderStack();drawTiles();}
   function setBase(b){base=b;STACK.forEach(l=>{l.on=l.n===b;l.op=1;});applyBase();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
-  {const p=document.getElementById('ovp'),t=document.getElementById('ovt'),ul=document.getElementById('ovl'),bm=document.querySelector('.bm');
+  {const lc=document.getElementById('lcol'),p=document.getElementById('ovp'),t=document.getElementById('ovt'),ul=document.getElementById('ovl'),bm=document.querySelector('.bm');
     const setOpen=o=>{p.classList.toggle('open',o);t.setAttribute('aria-expanded',o);};
     t.addEventListener('click',()=>setOpen(true));document.getElementById('ovx').addEventListener('click',()=>setOpen(false));
     window.renderStack=()=>{ul.innerHTML=STACK.map((l,i)=>`<li data-i="${i}" class="${l.on?'on':''}"><button class="hd" type="button" aria-label="Déplacer ${BN[l.n]} (flèches haut et bas)" title="Glisser pour changer l'ordre">⠿</button><input type="checkbox" ${l.on?'checked':''} aria-label="Afficher ${BN[l.n]}"><span class="nm">${BN[l.n]}</span><span class="rg"><input type="range" min="0" max="100" step="5" value="${Math.round(l.op*100)}" aria-label="Opacité ${BN[l.n]}"><output>${Math.round(l.op*100)} %</output></span></li>`).join('');};
@@ -452,7 +452,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
         rows.forEach(o=>o.style.transform='');li.classList.remove('drag');move(i,j);applyBase();};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);});
-    const place=()=>{const top=bm.offsetTop<40;p.style.top=top?(bm.offsetTop+bm.offsetHeight+8)+'px':'10px';};
+    const place=()=>{const top=bm.offsetTop<40;const full=document.querySelector('.app').classList.contains('full');lc.style.top=top?(bm.offsetTop+bm.offsetHeight+8)+'px':(full?'64px':'10px');};
+    new MutationObserver(place).observe(document.querySelector('.app'),{attributes:true,attributeFilter:['class']});
     place();addEventListener('resize',place);new ResizeObserver(place).observe(mapbox);renderStack();}
   // couches de données
   // zones d'accélération des énergies renouvelables (ZAER), chargées à la demande
@@ -697,8 +698,6 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;drag=null;svg.classList.remove('drag');if(moved&&!pts.size){if(raf){cancelAnimationFrame(raf);raf=0;}setVB();}};
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
   const mid=()=>[V[0]+V[2]/2,V[1]+V[3]/2];
-  document.getElementById('zin').onclick=()=>zoomAt(1/1.5,...mid());
-  document.getElementById('zout').onclick=()=>zoomAt(1.5,...mid());
   // plein écran : carte sur tout l'écran, menu repliable par-dessus
   {const app=document.querySelector('.app'),side=document.querySelector('.side'),fb=document.getElementById('zfull');
     const body=document.createElement('div');body.className='sbody';while(side.firstChild)body.appendChild(side.firstChild);
