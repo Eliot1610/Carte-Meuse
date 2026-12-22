@@ -231,15 +231,15 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
   <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.1.1</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.1.2</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.1.2</b> (22/12/2026) : à l'ouverture, carte cadrée sur la Meuse, zonages décochés et menus repliés ; noms des grandes villes retirés.</li>
       <li><b>2.1.1</b> (22/12/2026) : noms des communautés de communes lisibles en mode clair comme en mode sombre.</li>
       <li><b>2.1.0</b> (22/12/2026) : couche ZAER (énergies renouvelables) ; carte plus fluide avec beaucoup de couches.</li>
       <li><b>2.0.0</b> (18/12/2026) : fond Géologie (BRGM 1/50 000) ; géomarché calé sur la géologie ; fiche secteur avec liste des communes en CSV.</li>
       <li><b>1.2.0</b> (30/11/2026) : navigation plus fluide ; compteur de visites.</li>
       <li><b>1.0.0</b> : première version (ENS, zonages, paysages, cadastre, géomarché).</li>
     </ul>
-    <p class="muted" style="margin:6px 0 0">Numérotation : le premier chiffre change pour une grosse évolution, le deuxième pour un ajout, le troisième pour une correction.</p>
   </details>
 </section>
 
@@ -278,6 +278,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('maj').textContent=D.maj;
   const P0=D.proj;
   const V0=D.vb.slice();let V=V0.slice();let K=1;
+  const VM=(()=>{const b=[1e9,1e9,-1e9,-1e9];D.com.filter(c=>c.d==='55').forEach(c=>{b[0]=Math.min(b[0],c.bb[0]);b[1]=Math.min(b[1],c.bb[1]);b[2]=Math.max(b[2],c.bb[2]);b[3]=Math.max(b[3],c.bb[3]);});const m=(b[3]-b[1])*.06;return [b[0]-m,b[1]-m,b[2]-b[0]+2*m,b[3]-b[1]+2*m];})();
   // vue : V = ce que l'on voit (cible) ; RV = viewBox réellement dessiné. Pendant un geste, la carte déjà dessinée est simplement décalée/agrandie (transform CSS, sans recalcul), puis redessinée une fois le geste posé.
   const mapw=svg.parentElement,mapbox=mapw.parentElement;let CW=1,CH=1,VW=1,VH=1,F=1.5,RV=null,lastK=0;
   const measure=()=>{CW=svg.clientWidth||1;CH=svg.clientHeight||1;VW=mapbox.clientWidth||1;VH=mapbox.clientHeight||1;F=CW/VW;};
@@ -410,15 +411,14 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   D.ens54.forEach(e=>el('path',{d:e.p,class:'ens','data-e54':e.c,fill:COL[e.t]||'#3d6b4f','fill-opacity':.6,stroke:COL[e.t]||'#3d6b4f','stroke-dasharray':e.st==='CANDIDAT'?'4 3':''},G.e54));
   WIND.forEach((w,i)=>w.pts.forEach(([x,y])=>el('circle',{cx:x,cy:y,r:3,class:'wt','data-w':i,style:w.e===5?'fill:#263238;stroke:#fff':'fill:#fff;stroke:#263238'},G.wind)));
   (D.deplab||[]).forEach(d=>{const t=el('text',{x:d.x,y:d.y},G.dlab);t.textContent=d.n.toUpperCase();});
-  D.towns.forEach(t=>{const x=el('text',{x:t.x,y:t.y,class:t.o?'tx-o':''},G.txt);x.textContent=t.n;});
   D.com.forEach(c=>{const t=el('text',{x:c.x,y:c.y,class:c.d!=='55'?'tx-o':''},G.ctx);t.textContent=c.n;});
   // couches : menus dépliants
   const layersBox=document.getElementById('layers');
   const swatch=(key,c)=>{if(c==='pr')return '<span class="sw" style="border:2px dashed var(--pr)"></span>';if(c==='line')return '<span class="sw" style="border:1px solid var(--line)"></span>';
     if(c)return `<span class="sw" style="background:${c}${key==='riv'?';height:4px':''}"></span>`;const s=ZS[key]||ZS.rnr;
     return `<span class="sw" style="border:2px ${s[3]?'dashed':'solid'} ${s[0]};background:${s[1]==='none'?'transparent':s[1]}${s[1]==='none'?'':';opacity:.85'}"></span>`;};
-  layersBox.innerHTML=GROUPS.map(([g,items],gi)=>`<details class="grp" data-g="${gi}"${g==='ENS'||g==='Repères'?' open':''}><summary><input type="checkbox" class="all" aria-label="Tout ${esc(g)}"> ${esc(g)}</summary><div class="items">`+
-    items.map(([key,lab,c,on,keys])=>`<label><input type="checkbox" data-l="${key}" data-keys="${(keys||[key]).join(',')}" ${on?'checked':''}> ${swatch(key,c)} ${esc(lab)}</label>`).join('')+'</div></details>').join('');
+  layersBox.innerHTML=GROUPS.map(([g,items],gi)=>`<details class="grp" data-g="${gi}"><summary><input type="checkbox" class="all" aria-label="Tout ${esc(g)}"> ${esc(g)}</summary><div class="items">`+
+    items.map(([key,lab,c,on,keys])=>`<label><input type="checkbox" data-l="${key}" data-keys="${(keys||[key]).join(',')}" ${on&&g==='Repères'?'checked':''}> ${swatch(key,c)} ${esc(lab)}</label>`).join('')+'</div></details>').join('');
   const syncAll=()=>layersBox.querySelectorAll('details.grp').forEach(d=>{const cs=[...d.querySelectorAll('.items input')];const n=cs.filter(c=>c.checked).length;const a=d.querySelector('.all');a.checked=n===cs.length;a.indeterminate=n>0&&n<cs.length;});
   layersBox.addEventListener('click',e=>{if(e.target.classList.contains('all'))e.stopPropagation();});
   layersBox.addEventListener('change',e=>{if(e.target.classList.contains('all')){e.target.closest('details').querySelectorAll('.items input').forEach(c=>c.checked=e.target.checked);}syncAll();applyVis();});
@@ -625,7 +625,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const mid=()=>[V[0]+V[2]/2,V[1]+V[3]/2];
   document.getElementById('zin').onclick=()=>zoomAt(1/1.5,...mid());
   document.getElementById('zout').onclick=()=>zoomAt(1.5,...mid());
-  document.getElementById('zres').onclick=()=>zoomTo(...V0);
+  document.getElementById('zres').onclick=()=>zoomTo(...VM);
   // légendes et chiffres
   const cnt={};D.ens.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);
   document.getElementById('legend').innerHTML=Object.keys(D.cat).map(t=>`<li><span class="sw" style="background:${COL[t]}"></span>${esc(D.cat[t])}<b>${cnt[t]||0}</b></li>`).join('');
@@ -636,7 +636,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('prl').innerHTML=D.pr.slice().sort((a,b)=>b.km2-a.km2).map(p=>`<li><button class="lnk" data-pr="${esc(p.id)}">${esc(p.n)}</button><small>${fmt(p.km2)} km² dans la zone${p.share<95?' · '+p.share+' % du périmètre':''}</small></li>`).join('');
   document.getElementById('prl').addEventListener('click',ev=>{const id=ev.target.dataset.pr;if(!id)return;clearOn();mark(`[data-id="${id}"]`);ensureOn('prp');
     const p=svg.querySelector(`[data-id="${id}"]`).getBBox();zoomTo(p.x-20,p.y-20,p.width+40,p.height+40);mapbox.scrollIntoView({behavior:'smooth',block:'center'});});
-  setBase('simple');zoomTo(...V0);
+  setBase('simple');zoomTo(...VM);
 });
 }
 </script>
