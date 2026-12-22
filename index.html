@@ -35,6 +35,10 @@ h1{font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 4
 h2{font-size:19px;margin:0 0 10px;font-weight:800}
 h2::before{content:"→ ";color:var(--pr)}
 .menut{display:none}
+.parc.sel{fill:#ff8f0055;stroke:#ff6d00!important;stroke-width:2.2}
+.sellist{max-height:180px;overflow:auto;padding-left:18px;margin:6px 0}.sellist button{border:0;background:none;min-height:24px;min-width:24px;padding:0 4px;color:var(--mute);font-size:14px}
+.selhint{font-size:13px}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;z-index:20;display:none;pointer-events:none}
 .lcol{position:absolute;left:10px;top:62px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .ovp{position:relative}
 .ovt{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -148,6 +152,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 #map .cl{display:none}
 .gmz{pointer-events:none}
 .za{stroke-width:1.3;vector-effect:non-scaling-stroke;fill-opacity:.5;cursor:pointer}.za:hover,.za.on{stroke:var(--sel)!important;stroke-width:2.6;fill-opacity:.7}
+.wf{stroke-width:1;vector-effect:non-scaling-stroke;fill-opacity:.38;cursor:pointer}.wf:hover,.wf.on{stroke:var(--sel)!important;stroke-width:2.4;fill-opacity:.55}
+#hint2{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:14px;display:none;z-index:4;pointer-events:none}
+.dv{stroke:#fff;cursor:pointer}.dv:hover,.dv.on{stroke:var(--sel)}
 .gmline{fill:none;stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .geo{stroke:rgba(40,40,40,.35);stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .geolg.hl .geo{opacity:.18}#map .geolg.hl .geo.hi{opacity:1;stroke:#000;stroke-width:1.4}
@@ -188,10 +195,13 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       </div>
     </div>
     <button id="zfull" class="ovt" type="button" aria-label="Plein écran" title="Plein écran">⤢</button>
+    <button id="zlink" class="ovt" type="button" aria-label="Copier le lien vers cette vue" title="Copier le lien vers cette vue (fonds, couches, cadrage, sélection)">🔗</button>
     </div>
     <div class="attr" id="attr"></div>
     <div id="tip"></div>
     <div id="hint">Zoome davantage pour afficher le cadastre</div>
+    <div id="hint2"></div>
+    <div id="toast" role="status"></div>
   </div>
 
   <aside class="side">
@@ -210,6 +220,12 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
         <div><label class="f" for="pn">3. Numéro</label><input id="pn" type="text" inputmode="numeric" list="pnums" autocomplete="off" disabled><datalist id="pnums"></datalist></div>
       </div>
       <div class="row2"><p id="pmsg">Choisis d'abord une commune de la Meuse.</p><button id="pgo" disabled>Localiser</button></div>
+    </section>
+    <section id="selsec" class="hide">
+      <h2>Sélection de parcelles</h2>
+      <p class="k" id="selsum"></p>
+      <ul id="sellist" class="sellist"></ul>
+      <div class="acts"><button id="seldet">Fiche cumulée</button><button id="selcsv">Télécharger (CSV)</button><button id="selclr">Vider</button></div>
     </section>
     <section id="card" aria-live="polite">
       <h3>Clique sur la carte</h3>
@@ -257,9 +273,13 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : tes secteurs v9 (Meuse seulement), limites recalées sur la géologie BRGM là où deux secteurs voisins ont des sols différents ; les limites peuvent donc couper une commune. Parts et surfaces communales par secteur calculées sur tracés simplifiés. <b>Géologie</b> : carte géologique harmonisée de la Meuse au 1/50 000 (BRGM, BD Charm-50, version 2019), tracés simplifiés à environ 6 m ; dans les fiches parcelles, la part de chaque formation est estimée par échantillonnage.</p>
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
+  <p><b>PLU et cartes communales</b> : Géoportail de l'urbanisme, interrogé en direct sur la Géoplateforme IGN. Une commune sans document publié est probablement au règlement national d'urbanisme : à vérifier en mairie. <b>Cultures PAC</b> : registre parcellaire graphique anonymisé 2025 (ASP), en direct ; la parcelle culturale n'est pas la parcelle cadastrale.</p>
+  <p><b>Ventes DVF</b> : demandes de valeurs foncières géolocalisées 2021 à 2024 (DGFiP, Etalab), Meuse. Retenues : ventes sans bâti, d'au moins 0,3 ha, à 90 % en terres ou prés, entre 500 et 40 000 €/ha. Prix total divisé par la surface, loué et libre confondus. Les médianes par secteur ne comptent que les ventes d'au moins 0,5 ha.</p>
+  <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton 🔗 la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.4.1</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.5.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.5.0</b> (22/12/2026) : PLU et cartes communales ; cultures PAC 2025 ; ventes de terres DVF 2021-2024 avec médianes par secteur ; lien partageable ; sélection de plusieurs parcelles avec fiche cumulée et CSV.</li>
       <li><b>2.4.1</b> (22/12/2026) : boutons + et − retirés ; bouton plein écran à gauche, menu du plein écran collé au bord droit.</li>
       <li><b>2.4.0</b> (22/12/2026) : superposition de plusieurs fonds, ordre au glisser-déposer et opacité par fond.</li>
       <li><b>2.3.0</b> (22/12/2026) : superposition de deux fonds avec réglage de l'opacité et de l'ordre.</li>
@@ -294,6 +314,7 @@ const GROUPS=[
  ['Paysage et patrimoine',[['prp','Paysages remarquables','pr',1],['pp','Plans de paysage'],['un','UNESCO Grande Guerre',null,0,['un','unt']],['inpg','Sites géologiques']]],
  ['Labels',[['pnr','Parcs naturels régionaux'],['ramsar','Sites Ramsar']]],
  ['Activités',[['q','Carrières en activité'],['wind','Éoliennes','#263238']]],
+ ['Urbanisme et agriculture',[['plu','PLU et cartes communales (au zoom)','#e53935'],['rpg','Cultures déclarées PAC 2025 (au zoom)','#58d68d'],['dvf','Ventes de terres et prés (DVF 2021-2024)','#c2185b']]],
  ['Énergies renouvelables (ZAER)',[['zaer_EOLIEN','Éolien','#1e88e5'],['zaer_SOLAIRE_PV','Solaire photovoltaïque','#f9a825'],['zaer_SOLAIRE_THERMIQUE','Solaire thermique','#ef6c00'],['zaer_GEOTHERMIE','Géothermie','#8e24aa'],['zaer_BIOMASSE','Biomasse','#2e7d32'],['zaer_BIOMETHANE','Biométhane (méthanisation)','#6d4c41'],['zaer_HYDROELECTRICITE','Hydroélectricité','#00838f',0,['zaer_HYDROELECTRICITE','zaer_AEROTHERMIE']]]],
  ['Repères',[['cad','Cadastre (au zoom, Meuse)','#8d6e4a',1],['epci','Communautés de communes','#37474f',1],['com','Limites communales','line',1]]]];
 const ORDER=['znieff1','znieff2','zsc','zps','apb','aphn','rnn','rnr','rb','rncfs','sc','si','un','unt','pnr','ramsar','pp','inpg','q'];
@@ -301,6 +322,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
 const fmt=(n,d=0)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
 const svg=document.getElementById('map'),tip=document.getElementById('tip'),card=document.getElementById('card');
+let curSel=null,hashT=0,hashReady=false;
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const R=6378137,W2=Math.PI*R;
 const ETAT={3:'autorisé, non construit',5:'construit'};
@@ -321,7 +343,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const defs=el('defs',{},svg);
   const pat=el('pattern',{id:'hatch',width:60,height:60,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
   el('line',{x1:0,y1:0,x2:0,y2:60,style:'stroke:var(--pr);stroke-width:10;stroke-opacity:.45'},pat);
-  const G={};['nb','land','tiles','live','gm','geol','gml2','veil','zbig','com','epl','zsmall','zaer','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
+  const G={};['nb','land','tiles','live','gm','geol','gml2','veil','zbig','com','epl','zsmall','zaer','rpg','plu','dvf','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
   const BC=el('g',{});svg.insertBefore(BC,G.land);const W={simple:G.land,plan:el('g',{},BC),photo:el('g',{},BC),gm:G.gm,geol:G.geol};[G.land,G.gm,G.geol].forEach(g=>BC.appendChild(g));
   ['txt','ctx','etx','dlab'].forEach(k=>G[k].setAttribute('text-anchor','middle'));G.dlab.classList.add('dlab');G.ctx.classList.add('ctx');G.etx.classList.add('etx');
   el('rect',{x:-6000,y:-6000,width:16000,height:16000,style:'fill:var(--out)'},G.nb);
@@ -369,7 +391,11 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     card.innerHTML=`<p class="k">Géomarché</p><h3>${sw} Secteur ${g.id}${g.band?' · bande vallée de la Meuse':''}</h3><p class="k">${fmt(g.km2)} km² · ${cs.length} communes (${full} entières, ${cs.length-full} en partie) · prix/ha <span class="tbd">à compléter</span></p>
       <div class="acts"><button id="dlcsv">Télécharger la liste des communes (CSV)</button></div>
       <details style="margin-top:8px"><summary>Voir les ${cs.length} communes</summary><ul>${cs.map(v=>`<li><a href="#" class="lnk" data-go-c="${esc(v.c.c)}">${esc(v.c.n)}</a> <span class="ha">${v.pc>=97?'entière':v.pc+' % · '+fmt(v.ha)+' ha'}</span></li>`).join('')}</ul></details>
+      <div id="dvbox"><p class="muted">Ventes DVF : calcul…</p></div>
       <p class="muted">Part et surface de chaque commune dans le secteur : estimation sur tracés simplifiés.</p>`;
+    {const my=++cardSeq;loadDvf().then(()=>{if(my!==cardSeq)return;const b=document.getElementById('dvbox');if(!b)return;const st=dvfStats(m=>m.s===g.id);
+      b.innerHTML=`<p class="k">Ventes de terres agricoles ${esc(DV.per)} (DVF)</p>`+statsHtml(st)+'<p class="muted">Prix de vente, loué et libre confondus : DVF ne fait pas la différence. Ce n\'est pas le prix du géomarché, mais un repère pour le fixer.</p>';
+      copyText+=' Ventes DVF '+DV.per+' : '+Object.entries(st).map(([t,v])=>`${t} médiane ${Math.round(v.med)} €/ha (${v.n} ventes)`).join(', ')+'.';}).catch(()=>{});}
     const ep=c=>D.epci[c.ep]?D.epci[c.ep].n:'';const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
     secCsv={name:`geomarche_secteur_${g.id}_communes.csv`,text:'\ufeff'+['Secteur;Commune;Code INSEE;Intercommunalité;Part de la commune dans le secteur (%);Surface dans le secteur (ha);Surface de la commune (ha)',...cs.map(v=>[g.id,q(v.c.n),q(v.c.c),q(ep(v.c)),v.pc,v.ha,v.c.ha].join(';'))].join('\r\n')};
     copyText=`Géomarché ${nm} : ${cs.length} communes – `+cs.map(v=>v.c.n+(v.pc<97?` (${v.pc} %)`:'')).join(', ')+'.';
@@ -430,7 +456,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     document.getElementById('gmleg').classList.toggle('hide',!A.has('gm'));
     document.getElementById('attr').textContent=L.map(l=>ATTR[l.n]).join(' · ');
     const t=document.getElementById('ovt');if(t)t.style.outline=L.length>1?'2px solid var(--sel)':'';
-    if(window.renderStack)renderStack();drawTiles();}
+    if(window.renderStack)renderStack();drawTiles();saveHash();}
   function setBase(b){base=b;STACK.forEach(l=>{l.on=l.n===b;l.op=1;});applyBase();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
   {const lc=document.getElementById('lcol'),p=document.getElementById('ovp'),t=document.getElementById('ovt'),ul=document.getElementById('ovl'),bm=document.querySelector('.bm');
@@ -463,6 +489,31 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   function loadZaer(){if(zaP)return zaP;zaP=fetch('zaer.json').then(r=>r.json()).then(J=>{ZA=J;
       J.z.forEach((z,i)=>{const c=ZACOL[z.f]||'#757575';const e=el('path',{d:z.p,class:'za','data-za':i,style:`fill:${c};stroke:${c}`},ZAG[z.f]||ZAG.AEROTHERMIE);reg(e,z.bb);});
       cull();return J;}).catch(e=>{zaP=null;throw e;});return zaP;}
+  // ventes de terres agricoles (DVF), chargées à la demande
+  const DVC={terre:'#b9770e','pré':'#27ae60',mixte:'#7f8c8d'};let DV=null,dvP=null;
+  function loadDvf(){if(dvP)return dvP;dvP=fetch('dvf.json').then(r=>r.json()).then(J=>{DV=J;DV.byP=new Map();
+      J.m.forEach((m,i)=>{m.pc.forEach(p=>{if(!DV.byP.has(p))DV.byP.set(p,[]);DV.byP.get(p).push(i);});const c=el('circle',{cx:m.x,cy:m.y,r:(4.2/K).toFixed(2),class:'dv','data-dv':i,fill:DVC[m.t]},G.dvf);reg(c,[m.x,m.y,m.x,m.y]);});
+      G.dvf.setAttribute('stroke-width',(1.2/K).toFixed(2));return J;}).catch(e=>{dvP=null;throw e;});return dvP;}
+  const eur=v=>fmt(Math.round(v))+' €';const dDate=d=>d.split('-').reverse().join('/');
+  const pcLab=id=>{const ab=id.slice(5,8),se=id.slice(8,10).replace(/^0/,''),nu=String(+id.slice(10));return (ab!=='000'?ab+' ':'')+se+' '+nu;};
+  const dvLi=m=>`<li><a href="#" class="lnk" data-dv-go="${DV.m.indexOf(m)}">${dDate(m.d)}</a> · ${m.t} · ${fmt(m.ha,2)} ha · ${eur(m.v)} · <b>${eur(m.v/m.ha)}/ha</b></li>`;
+  function showDvf(i){const m=DV&&DV.m[i];if(!m)return;clearOn();G.dvf.querySelector(`[data-dv="${i}"]`)?.classList.add('on');const c=D.com.find(c=>c.c===m.c);
+    card.innerHTML=`<p class="k">Vente de terrain agricole (DVF)</p><h3><span class="sw" style="background:${DVC[m.t]};display:inline-block;vertical-align:-2px;width:14px;height:14px;border-radius:50%"></span> ${eur(m.v/m.ha)}/ha</h3>`+
+      `<ul><li>Date : ${dDate(m.d)}</li><li>Prix : ${eur(m.v)} pour ${fmt(m.ha,2)} ha</li><li>Nature : ${m.t==='mixte'?'terres et prés':m.t==='pré'?'prés (au moins 80 %)':'terres (au moins 80 %)'}</li>${c?`<li>Commune : <a href="#" class="lnk" data-go-c="${esc(c.c)}">${esc(c.n)}</a></li>`:''}${m.s?`<li>Géomarché : secteur ${m.s}</li>`:''}</ul>`+
+      `<p class="k">Parcelles vendues (${m.pc.length})</p><ul>${m.pc.map(p=>`<li>${esc(pcLab(p))}</li>`).join('')}</ul>`+
+      `<p class="muted">Source : ${esc(DV.src)}. Prix total de la vente divisé par la surface ; DVF ne dit pas si la terre était louée ou libre. Ventes sans bâti, d'au moins 0,3 ha, à 90 % en terres ou prés.</p>`+acts(m.x,m.y,17);
+    copyText=`Vente DVF du ${dDate(m.d)} : ${fmt(m.ha,2)} ha (${m.t}) pour ${eur(m.v)}, soit ${eur(m.v/m.ha)}/ha${c?' – '+c.n:''}.`;if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});}
+  const quant=(a,q)=>{const s=[...a].sort((x,y)=>x-y);const p=(s.length-1)*q,lo=Math.floor(p),hi=Math.ceil(p);return s[lo]+(s[hi]-s[lo])*(p-lo);};
+  function dvfStats(filter){const out={};for(const t of ['terre','pré','mixte']){const xs=DV.m.filter(m=>m.t===t&&m.ha>=.5&&filter(m)).map(m=>m.v/m.ha);if(xs.length)out[t]={n:xs.length,med:quant(xs,.5),q1:quant(xs,.25),q3:quant(xs,.75)};}return out;}
+  const statsHtml=st=>Object.keys(st).length?`<ul>${Object.entries(st).map(([t,v])=>`<li><b>${t==='mixte'?'Terres et prés':t==='pré'?'Prés':'Terres'}</b> : médiane <b>${eur(v.med)}/ha</b> <span class="muted">(${v.n} vente${v.n>1?'s':''}, moitié centrale ${eur(v.q1)} à ${eur(v.q3)})${v.n<10?' · peu de ventes, indicatif':''}</span></li>`).join('')}</ul>`:'<p class="muted">Aucune vente de terre ou de pré d\'au moins 0,5 ha.</p>';
+  function showWf(id){const [k,i]=id.split(':');const f=WF[k].F[+i];if(!f)return;clearOn();f.e.classList.add('on');const p=f.p;const [cx,cy]=centroid(f.rs);const m=comAt(cx,cy);
+    if(k==='plu'){card.innerHTML=`<p class="k">${p.typesect?'Carte communale':'Plan local d\'urbanisme'}</p><h3><span class="sw" style="background:${pluCol(p)};display:inline-block;vertical-align:-2px;width:16px;height:12px"></span> ${esc(p.libelle||p.typezone||'')}</h3>`+
+        `<ul>${p.typesect?`<li>${esc(CCS[p.typesect]||'secteur '+p.typesect)}</li>`:`<li>Type de zone : ${esc(p.typezone||'')}</li>`}${p.libelong?`<li>${esc(p.libelong)}</li>`:''}${m?`<li>Commune : <a href="#" class="lnk" data-go-c="${esc(m.c)}">${esc(m.n)}</a></li>`:''}${p.datappro||p.datvalid?`<li>Approuvé le ${esc(String(p.datappro||p.datvalid).replace(/(\d{4})(\d{2})(\d{2})/,'$3/$2/$1'))}</li>`:''}${p.idurba?`<li>Document : ${esc(p.idurba)}</li>`:''}</ul>`+
+        `<p class="muted">Source : Géoportail de l'urbanisme (IGN Géoplateforme). Le règlement de la zone est sur le Géoportail de l'urbanisme.</p>`+acts(cx,cy,17);copyText=pluTxt(p)+(m?' – '+m.n:'')+'.';}
+    else{const c=RPGC[p.code_cultu];card.innerHTML=`<p class="k">Culture déclarée PAC 2025 (RPG)</p><h3><span class="sw" style="background:${rpgCol(p.code_group)};display:inline-block;vertical-align:-2px;width:16px;height:12px"></span> ${esc(rpgTxt(p))}</h3>`+
+        `<ul><li>Groupe : ${esc(RPGG[p.code_group]||c?.[2]||'')}</li><li>Surface déclarée : ${fmt(p.surf_parc,2)} ha</li>${p.pp?'<li>Prairie permanente</li>':''}${p.bio?'<li>Agriculture biologique</li>':''}${m?`<li>Commune : <a href="#" class="lnk" data-go-c="${esc(m.c)}">${esc(m.n)}</a></li>`:''}<li>Code culture : ${esc(p.code_cultu||'')}</li></ul>`+
+        `<p class="muted">Source : registre parcellaire graphique anonymisé 2025 (ASP, IGN Géoplateforme). Parcelle culturale, différente de la parcelle cadastrale.</p>`+acts(cx,cy,17);copyText=`Culture PAC 2025 : ${rpgTxt(p)}, ${fmt(p.surf_parc,2)} ha`+(m?' – '+m.n:'')+'.';}
+    if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});}
   function showZa(i){const z=ZA&&ZA.z[i];if(!z)return;clearOn();G.zaer.querySelector(`[data-za="${i}"]`)?.classList.add('on');
     const fil=(ZA.fil[z.f]||z.f||'Filière non précisée')+(z.t?' '+z.t:'');const com=D.com.find(c=>c.c===z.cog);
     card.innerHTML=`<p class="k">Zone d'accélération des énergies renouvelables</p><h3><span class="sw" style="background:${ZACOL[z.f]||'#757575'};display:inline-block;vertical-align:-2px;width:16px;height:12px"></span> ${esc(z.n||'ZAER sans nom')}</h3><p class="k">${esc(fil)}</p><ul>`+
@@ -502,7 +553,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     G.ens.classList.toggle('hide',!ks.has('ens'));G.dot.classList.toggle('hide',!ks.has('ens'));G.e54.classList.toggle('hide',!ks.has('ens54'));G.riv.classList.toggle('hide',!ks.has('riv'));G.prp.classList.toggle('hide',!ks.has('prp'));
     G.wind.classList.toggle('hide',!ks.has('wind'));G.com.classList.toggle('hide',!ks.has('com'));G.epl.classList.toggle('hide',!ks.has('epci'));
     zEls.forEach((p,i)=>p.classList.toggle('hide',!ks.has(Z[i].k)));
-    const zon=[...ks].filter(k=>k.startsWith('zaer_'));if(zon.length)loadZaer().catch(()=>{});for(const f in ZAG)ZAG[f].classList.toggle('hide',!ks.has('zaer_'+f));setVB();}
+    const zon=[...ks].filter(k=>k.startsWith('zaer_'));if(zon.length)loadZaer().catch(()=>{});for(const f in ZAG)ZAG[f].classList.toggle('hide',!ks.has('zaer_'+f));G.dvf.classList.toggle('hide',!ks.has('dvf'));if(ks.has('dvf'))loadDvf().catch(()=>{});setVB();}
   const ensureOn=k=>{const i=[...layersBox.querySelectorAll('.items input')].find(x=>x.dataset.keys.split(',').includes(k));if(i&&!i.checked){i.checked=true;syncAll();applyVis();}};
   // cadastre
   const CAD=new Map(),cadLoading=new Map(),CADG=new Map();const hint=document.getElementById('hint');const CADMAX=140;
@@ -518,6 +569,39 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     cadLoading.set(code,pr);return pr;}
   function cadUpdate(){const on=lay('cad');const vw=visW();const show=on&&vw<CADMAX;G.cad.classList.toggle('hide',!show);hint.style.display=on&&!show&&vw<420?'block':'none';
     if(!show)return;for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;const out=b[0]>V[0]+V[2]||b[2]<V[0]||b[1]>V[1]+V[3]||b[3]<V[1];const g=CADG.get(c.c);if(g)g.classList.toggle('hide',out);if(out)continue;ensureCommune(c.c).catch(()=>{});}}
+  // couches en direct de la Géoplateforme (PLU / cartes communales, RPG), chargées par cases au zoom
+  const RPGC={"ACP": ["Autre culture pérenne et jachère dans les bananeraies", "28", "Divers"], "AGR": ["Agrume", "20", "Vergers"], "AIL": ["Aïl", "25", "Légumes ou fleurs"], "ANA": ["Ananas", "20", "Vergers"], "ARA": ["Arachide", "7", "Autres oléagineux"], "ART": ["Artichaut", "25", "Légumes ou fleurs"], "AVH": ["Avoine d’hiver", "4", "Autres céréales"], "AVP": ["Avoine de printemps", "4", "Autres céréales"], "BCA": ["Banane (hors export)", "20", "Vergers"], "BDH": ["Blé dur d’hiver", "4", "Autres céréales"], "BDP": ["Blé dur de printemps", "4", "Autres céréales"], "BEF": ["Banane (export)", "20", "Vergers"], "BFS": ["Bordure le long d'une forêt sans production", "28", "Divers"], "BOR": ["Bordure de champ", "28", "Divers"], "BTA": ["Bande tampon", "28", "Divers"], "BTH": ["Blé tendre d’hiver", "1", "Blé tendre"], "BTN": ["Betterave", "24", "Autres cultures industrielles"], "BTP": ["Blé tendre de printemps", "1", "Blé tendre"], "CAC": ["Café et cacao", "20", "Vergers"], "CAE": ["Châtaigneraie entretenue par des porcins ou des petits ruminants", "28", "Divers"], "CAG": ["Autre céréale ou pseudo-céréale secondaire de printemps (alpiste, quinoa, chia, …)", "4", "Autres céréales"], "CAR": ["Carotte", "25", "Légumes ou fleurs"], "CBT": ["Cerise", "20", "Vergers"], "CCN": ["Concombre, cornichon et courgette", "25", "Légumes ou fleurs"], "CEE": ["Chênaie entretenue par des porcins ou des petits ruminants", "28", "Divers"], "CEL": ["Céleri", "25", "Légumes ou fleurs"], "CHU": ["Chou", "25", "Légumes ou fleurs"], "CHV": ["Chanvre", "9", "Plantes à fibres"], "CID": ["Cultures conduites en inter-rangs (bandes de cultures différentes)  - 2 cultures représentant chacune plus de 25  %", "28", "Divers"], "CIT": ["Cultures conduites en inter-rangs (bandes de cultures différentes)  - 3 cultures représentant chacune plus de 25  %", "28", "Divers"], "CML": ["Cameline", "24", "Autres cultures industrielles"], "CPL": ["Mélange multi-espèces (céréales, oléagineux, légumineuses, …) sans graminées prairiales et sans prédominance de légumineuses", "16", "Fourrage"], "CSA": ["Canne à sucre", "26", "Canne à sucre"], "CSE": ["Chanvre sans étiquette conforme", "9", "Plantes à fibres"], "CSS": ["Culture sous serre hors sol", "25", "Légumes ou fleurs"], "CTG": ["Châtaigne", "22", "Fruits à coque"], "CZH": ["Colza d’hiver", "5", "Colza"], "CZP": ["Colza de printemps", "5", "Colza"], "EPE": ["Epeautre (petit épeautre ou engrain et grand épeautre)", "4", "Autres céréales"], "EPI": ["Epinard, oseille et bette", "25", "Légumes ou fleurs"], "FEV": ["Fève", "8", "Protéagineux"], "FLA": ["Autre légume ou fruit annuel", "25", "Légumes ou fleurs"], "FLP": ["Autre légume ou fruit pérenne (hors petit fruit à baie)", "25", "Légumes ou fleurs"], "FNU": ["Fenugrec", "24", "Autres cultures industrielles"], "FRA": ["Fraise (en pleine terre)", "25", "Légumes ou fleurs"], "FVL": ["Féverole d'hiver", "8", "Protéagineux"], "GES": ["Cornille, dolique (y/c lablab), gesse", "16", "Fourrage"], "HBL": ["Houblon", "24", "Autres cultures industrielles"], "HPC": ["Horticulture ornementale", "25", "Légumes ou fleurs"], "JNO": ["Jachère sanitaire imposée par l'administration", "11", "Gel (surfaces gelées sans production)"], "LAV": ["Lavande et lavandin", "24", "Autres cultures industrielles"], "LBF": ["Laitue, endive et autres salades", "25", "Légumes ou fleurs"], "LDH": ["Lupin doux d’hiver", "8", "Protéagineux"], "LDP": ["Lupin doux de printemps semé avant le 31/05", "8", "Protéagineux"], "LEC": ["Lentille", "15", "Légumineuses à grains"], "LIF": ["Lin fibres", "9", "Plantes à fibres"], "LIH": ["Lin non textile d’hiver", "7", "Autres oléagineux"], "LIP": ["Lin non textile de printemps", "7", "Autres oléagineux"], "LOT": ["Lotier, minette", "16", "Fourrage"], "LUZ": ["Autre luzerne", "16", "Fourrage"], "MCR": ["Mélange de céréales ou pseudo-céréales d'hiver entre elles", "4", "Autres céréales"], "MID": ["Maïs doux", "2", "Maïs grain et ensilage"], "MIS": ["Maïs (hors maïs doux)", "2", "Maïs grain et ensilage"], "MLG": ["Mélange de légumineuses prépondérantes et de graminées fourragères de 5 ans ou moins", "16", "Fourrage"], "MLO": ["Melon et pastèque", "25", "Légumes ou fleurs"], "MLT": ["Millet", "4", "Autres céréales"], "MOH": ["Moha", "16", "Fourrage"], "MOT": ["Moutarde d'hiver", "24", "Autres cultures industrielles"], "MPC": ["Mélange de protéagineux (pois et/ou lupin et/ou féverole) prépondérants semés avant le 31/05 et de céréales", "8", "Protéagineux"], "MRS": ["Marais salants", "28", "Divers"], "NOS": ["Noisette", "22", "Fruits à coque"], "NOX": ["Noix (y compris noix de coco)", "22", "Fruits à coque"], "NVT": ["Navet, rutabaga et autres légumes racines (hors carotte, radis, betterave)", "25", "Légumes ou fleurs"], "OAG": ["Autres oléagineux ou mélange d'oléagineux de printemps et d'été (dont moutarde ou navette d'été, sésame et nyger)", "7", "Autres oléagineux"], "OEI": ["Oeillette (pavot)", "7", "Autres oléagineux"], "OHR": ["Autres oléagineux ou mélange d'oléagineux d'hiver (dont navette d'hiver)", "7", "Autres oléagineux"], "OIG": ["Oignon et échalote", "25", "Légumes ou fleurs"], "OLI": ["Olive", "23", "Oliviers"], "ORH": ["Orge d'hiver", "3", "Orge"], "ORP": ["Orge de printemps", "3", "Orge"], "PAG": ["Autre légumineuse à graines ou fourragères", "8", "Protéagineux"], "PCH": ["Pois chiche", "15", "Légumineuses à grains"], "PEP": ["Pépinière (plants laissés en terre plus d’un an)", "28", "Divers"], "PFR": ["Petit fruit à baie (hors fraise)", "20", "Vergers"], "PHI": ["Pois protéagineux d'hiver (alimentation animale)", "8", "Protéagineux"], "POR": ["Poireau", "25", "Légumes ou fleurs"], "POT": ["Potiron, citrouille et autres courges", "25", "Légumes ou fleurs"], "PPH": ["Prairie de 6 ans ou plus (couvert herbacé)", "18", "Prairies permanentes"], "PPP": ["Plantes médicinales pérennes (arbres ou arbustes) sauf cassis", "24", "Autres cultures industrielles"], "PPR": ["Pois protéagineux de printemps (alimentation animale)", "8", "Protéagineux"], "PRU": ["Prune (y compris mirabelle, quetsche, reine-claude, …)", "20", "Vergers"], "PSL": ["Persil", "24", "Autres cultures industrielles"], "PTC": ["Pomme de terre", "25", "Légumes ou fleurs"], "PTR": ["Prairie temporaire de moins de 5 ans et autre mélange avec graminées", "19", "Prairies temporaires"], "PVP": ["Poivron, piment et aubergine", "25", "Légumes ou fleurs"], "PVT": ["Pêche (y compris nectarine, brugnon)", "20", "Vergers"], "PWT": ["Poire", "20", "Vergers"], "RDI": ["Radis", "25", "Légumes ou fleurs"], "RIZ": ["Riz", "14", "Riz"], "SAI": ["Sainfoin", "16", "Fourrage"], "SBO": ["Boisement aidé d'une surface agricole", "28", "Divers"], "SGH": ["Seigle d’hiver", "4", "Autres céréales"], "SGP": ["Seigle de printemps", "4", "Autres céréales"], "SNE": ["Surface agricole temporairement non admissible, autre que surface pâturable", "28", "Divers"], "SOG": ["Sorgho", "4", "Autres céréales"], "SOJ": ["Soja", "7", "Autres oléagineux"], "SPH": ["Prairie avec herbe prédominante et ressources fourragères ligneuses présentes", "17", "Estives et landes"], "SPL": ["Surface pastorale - Ressources fourragères ligneuses prédominantes", "17", "Estives et landes"], "SRS": ["Sarrasin", "4", "Autres céréales"], "TAB": ["Tabac", "24", "Autres cultures industrielles"], "TBT": ["Tubercule tropical", "28", "Divers"], "TCR": ["Taillis à courte rotation", "28", "Divers"], "TOM": ["Tomate (en pleine terre)", "25", "Légumes ou fleurs"], "TRE": ["Autre trèfle", "16", "Fourrage"], "TRN": ["Tournesol", "6", "Tournesol"], "TRU": ["Truffière (chênaie de plants mycorhizés)", "28", "Divers"], "TTH": ["Triticale d’hiver", "4", "Autres céréales"], "TTP": ["Triticale de printemps", "4", "Autres céréales"], "VES": ["Vesce, mélilot, jarosse, serradelle", "16", "Fourrage"], "VNL": ["Vanille", "24", "Autres cultures industrielles"], "VRC": ["Vigne (sauf vigne rouge)", "21", "Vignes"], "VRG": ["Autre verger (y compris verger DOM)", "20", "Vergers"], "MLC": ["Mélange multi-espèces avec légumineuses fourragères prépondérantes sans graminées prairiales", "16", "Fourrage"], "MLF": ["Mélange de légumineuses à graines ou fourragères pures", "16", "Fourrage"], "CAH": ["Autre céréale ou pseudo-céréale secondaire d'hiver", "4", "Autres céréales"], "MCS": ["Mélange de céréales ou pseudo-céréales de printemps entre elles", "4", "Autres céréales"], "FVP": ["Féverole de printemps", "8", "Protéagineux"], "PHS": ["Pois et haricot secs (alimentation humaine)", "8", "Protéagineux"], "PHF": ["Pois et haricot frais (alimentation humaine)", "8", "Protéagineux"], "MDI": ["Maraîchage diversifié (plusieurs espèces de fruits et légumes majoritairement non pérennes)", "25", "Légumes ou fleurs"], "SHD": ["Surfaces hautement diversifiées (DOM)", "28", "Divers"], "GRA": ["Graminée pure exclusivement pour gazon ou pour production de semences certifiées", "28", "Divers"], "JAC": ["Jachère (terre arable)", "11", "Gel (surfaces gelées sans production)"], "ARP": ["Plante aromatique pérenne non arbustive ou arborée autre que la vanille", "24", "Autres cultures industrielles"], "AAR": ["Plantes aromatiques herbacées non pérennes (< 5 ans) autres que persil", "24", "Autres cultures industrielles"], "PRF": ["Plantes à parfum pérennes autres que lavande et lavandin", "24", "Autres cultures industrielles"], "AME": ["Plantes médicinales et à parfum non pérennes (< 5 ans)", "24", "Autres cultures industrielles"], "PME": ["Plantes médicinales pérennes (autres que arbres)", "25", "Autres cultures industrielles"], "AFG": ["Autre plante fourragère annuelle (ni légumineuse, ni graminée, ni céréale, ni oléagineux)", "16", "Fourrage"], "MSW": ["Culture pérenne à forte biomasse (miscanthus, switchgrass, silphie, canne fourragère, …)", "28", "Divers"], "SAG": ["Roselière (récolte de sagnes)", "28", "Divers"], "SNU": ["Parc d'élevage de monogastriques avec couvert dégradé, voire sol nu", "28", "Divers"], "SIN": ["Surface pastorale ou parcours non utilisé l'année en cours", "28", "Divers"], "PEV": ["Pépinière (plants laissés en terre moins d’un an)", "28", "Divers"]};
+  const RPGG={'1':'Blé tendre','2':'Maïs','3':'Orge','4':'Autres céréales','5':'Colza','6':'Tournesol','7':'Autres oléagineux','8':'Protéagineux','9':'Plantes à fibres','11':'Gel','14':'Riz','15':'Légumineuses à grains','16':'Fourrage','17':'Estives et landes','18':'Prairies permanentes','19':'Prairies temporaires','20':'Vergers','21':'Vignes','22':'Fruits à coque','23':'Oliviers','24':'Autres cultures industrielles','25':'Légumes ou fleurs','26':'Canne à sucre','28':'Divers'};
+  const rpgCol=g=>({'1':'#f4d03f','2':'#f4d03f','3':'#f4d03f','4':'#f7dc6f','5':'#e67e22','6':'#e67e22','7':'#eb984e','8':'#a569bd','15':'#a569bd','16':'#abebc6','17':'#abebc6','18':'#27ae60','19':'#82e0aa','11':'#d5dbdb','20':'#c39bd3','21':'#c39bd3','22':'#c39bd3'})[g]||'#bdc3c7';
+  const pluCol=p=>{if(p.typesect){return p.typesect==='01'?'#e53935':p.typesect==='02'?'#8e24aa':'#43a047';}const t=(p.typezone||'').toUpperCase();return t.startsWith('AU')?'#fb8c00':t.startsWith('U')?'#e53935':t.startsWith('A')?'#fdd835':t.startsWith('N')?'#43a047':'#9e9e9e';};
+  const CCS={'01':'secteur ouvert à la construction','02':'secteur réservé aux activités','03':'secteur non ouvert à la construction'};
+  const pluTxt=p=>p.typesect?`Carte communale : ${p.libelle||''} (${CCS[p.typesect]||'secteur '+p.typesect})`:`PLU : ${p.libelle||p.typezone||''}${p.libelong?' – '+p.libelong:''}`;
+  const rpgTxt=p=>{const c=RPGC[p.code_cultu];const lab=c?c[0]:(RPGG[p.code_group]||p.code_cultu||'culture inconnue');return lab+(p.bio?' (bio)':'');};
+  const WF={plu:{tn:['wfs_du:zone_urba','wfs_du:secteur_cc'],cell:100,max:450,col:pluCol,txt:pluTxt,F:[],ids:new Set(),cells:new Map(),g:G.plu},
+            rpg:{tn:['RPG.LATEST:parcelles_graphiques'],cell:40,max:110,col:p=>rpgCol(p.code_group),txt:rpgTxt,F:[],ids:new Set(),cells:new Map(),g:G.rpg}};
+  const hint2=document.getElementById('hint2');
+  const wfsUrl=(tn,b,start)=>`https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${tn}&OUTPUTFORMAT=application/json&SRSNAME=EPSG:3857&COUNT=5000&STARTINDEX=${start}&BBOX=${b.join(',')},EPSG:3857`;
+  async function wfsAll(tn,b){const out=[];for(let st=0;st<50000;st+=5000){const r=await fetch(wfsUrl(tn,b,st));if(!r.ok)throw new Error('wfs '+r.status);const j=await r.json();out.push(...j.features);if(j.features.length<5000)break;}return out;}
+  function wfCell(k,cx,cy){const L=WF[k];const key=cx+'_'+cy;if(L.cells.has(key))return L.cells.get(key);
+    const x0=cx*L.cell,y0=cy*L.cell,x1=x0+L.cell,y1=y0+L.cell;const b=[x0*P0.s+P0.mx0,P0.my1-y1*P0.s,x1*P0.s+P0.mx0,P0.my1-y0*P0.s];
+    const pr=Promise.all(L.tn.map(t=>wfsAll(t,b))).then(arrs=>{for(const f of arrs.flat()){const id=f.id;if(!f.geometry||L.ids.has(id))continue;L.ids.add(id);
+        const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[];
+        const rs=[];let bb=[1e9,1e9,-1e9,-1e9];for(const pg of polys)for(const r of pg){const rr=r.map(([X,Y])=>{const x=(X-P0.mx0)/P0.s,y=(P0.my1-Y)/P0.s;if(x<bb[0])bb[0]=x;if(y<bb[1])bb[1]=y;if(x>bb[2])bb[2]=x;if(y>bb[3])bb[3]=y;return [x,y];});rs.push(rr);}
+        if(!rs.length)continue;const i=L.F.length;const c=L.col(f.properties);
+        const e=el('path',{d:rs.map(r=>'M'+r.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')+'Z').join(''),class:'wf','data-wf':k+':'+i,style:`fill:${c};stroke:${c}`},L.g);
+        L.F.push({p:f.properties,rs,bb,e});reg(e,bb);}}).catch(e=>{L.cells.delete(key);throw e;});
+    L.cells.set(key,pr);return pr;}
+  function wfLoad(k,bb){const L=WF[k];const ps=[];for(let cx=Math.floor(bb[0]/L.cell);cx<=Math.floor(bb[2]/L.cell);cx++)for(let cy=Math.floor(bb[1]/L.cell);cy<=Math.floor(bb[3]/L.cell);cy++)ps.push(wfCell(k,cx,cy));return Promise.all(ps);}
+  function liveUpdate(){const vw=visW();const msg=[];for(const k in WF){const L=WF[k];const on=lay(k);L.g.classList.toggle('hide',!on||vw>=L.max);if(!on)continue;
+      if(vw>=L.max){msg.push(k==='plu'?'le PLU':'les cultures PAC');continue;}
+      const m=V[2]*.08;wfLoad(k,[V[0]+m,V[1]+m,V[0]+V[2]-m,V[1]+V[3]-m]).then(()=>cull()).catch(()=>{});}
+    hint2.textContent=msg.length?'Zoome davantage pour afficher '+msg.join(' et '):'';hint2.style.display=msg.length?'block':'none';}
+  // part de chaque élément d'une couche sous une parcelle (échantillonnage)
+  function wfShares(k,rs,bb){const L=WF[k];const C=L.F.filter(f=>!(f.bb[0]>bb[2]||f.bb[2]<bb[0]||f.bb[1]>bb[3]||f.bb[3]<bb[1]));const w=bb[2]-bb[0],h=bb[3]-bb[1];const st=Math.max(w,h)/24||1;let n=0;const cnt=new Map();
+    for(let x=bb[0]+st/2;x<bb[2];x+=st)for(let y=bb[1]+st/2;y<bb[3];y+=st){if(!pip(x,y,rs))continue;n++;const f=C.find(f=>x>=f.bb[0]&&x<=f.bb[2]&&y>=f.bb[1]&&y<=f.bb[3]&&pip(x,y,f.rs));const t=f?L.txt(f.p):null;cnt.set(t,(cnt.get(t)||0)+1);}
+    if(!n){const [cx,cy]=centroid(rs);const f=C.find(f=>pip(cx,cy,f.rs));cnt.set(f?L.txt(f.p):null,1);n=1;}
+    return [...cnt].map(([t,c])=>({t,p:Math.round(c*100/n)})).filter(v=>v.p>0).sort((a,b)=>b.p-a.p);}
+  const sharesTxt=(sh,none)=>sh.map(v=>(v.t||none)+(sh.length>1?` (${v.p<1?'<1':v.p} %)`:'')).join(' · ');
   // n'afficher que ce qui est dans la vue (+ marges) : moins de travail à chaque redessin quand on est zoomé
   const CULL=[];
   const bbD=d=>{if(/[a-ln-y]/.test(d))return null;const n=d.match(/-?\d+(?:\.\d+)?/g);if(!n||n.length<4)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i+1<n.length;i+=2){const x=+n[i],y=+n[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return [x0,y0,x1,y1];};
@@ -530,6 +614,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const setVB=()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(commitT);commitT=0;norm4();mapw.style.transform='';svg.setAttribute('viewBox',V.map(v=>+v.toFixed(3)).join(' '));RV=V.slice();lastCommit=performance.now();K=CW/V[2]||1;
     if(K!==lastK){lastK=K;
     G.txt.setAttribute('font-size',(13/K).toFixed(2));G.txt.setAttribute('stroke-width',(3/K).toFixed(2));
+    {const r=(4.2/K).toFixed(2),w=(1.2/K).toFixed(2);for(const c of G.dvf.children){c.setAttribute('r',r);}G.dvf.setAttribute('stroke-width',w);}
     const rd=(3.2/K).toFixed(2);for(const c of G.dot.children)c.setAttribute('r',rd);G.dot.setAttribute('stroke-width',(1/K).toFixed(2));G.dot.style.stroke='var(--land)';
     const rw=(3.4/K).toFixed(2),sw=(1.2/K).toFixed(2);for(const c of G.wind.children){c.setAttribute('r',rw);c.setAttribute('stroke-width',sw);}
     pat.setAttribute('width',(7/K).toFixed(2));pat.setAttribute('height',(7/K).toFixed(2));pat.firstChild.setAttribute('y2',(7/K).toFixed(2));pat.firstChild.style.strokeWidth=(1.3/K).toFixed(2);
@@ -538,7 +623,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const w=visW();
     G.ctx.classList.toggle('hide',w>320);G.dlab.classList.toggle('hide',w<250);G.txt.classList.toggle('hide',w<=320);G.etx.classList.toggle('hide',w>1400||w<60||!lay('epci'));
     cull();
-    drawTiles();cadUpdate();};
+    drawTiles();cadUpdate();liveUpdate();saveHash();};
   // pendant un geste : on décale l'image déjà dessinée (rapide), on redessine quand le geste se pose
   const frame=()=>{raf=0;if(!RV)return setVB();norm4();const s=RV[2]/V[2],k=CW/RV[2];
     const tx=s*k*(RV[0]-V[0]),ty=s*k*(RV[1]-V[1]);
@@ -565,9 +650,9 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   measure();setVB();new ResizeObserver(()=>{const c=[V[0]+V[2]/2,V[1]+V[3]/2],vw=visW();measure();V=[c[0]-vw*F/2,c[1]-vw*CH/VW/2,vw*F,vw*CH/VW];setVB();}).observe(mapbox);syncAll();applyVis();
   // fiches
   let copyText='';
-  const acts=(x,y,z)=>`<div class="acts"><button id="copy">Copier le résumé</button><a class="gp" href="${esc(gpLink(x,y,z))}" target="_blank" rel="noopener">Voir sur Géoportail (photo HD + cadastre)</a></div>`;
+  const acts=(x,y,z)=>`<div class="acts"><button id="copy">Copier le résumé</button><button id="clink">Copier le lien vers cette vue</button><a class="gp" href="${esc(gpLink(x,y,z))}" target="_blank" rel="noopener">Voir sur Géoportail (photo HD + cadastre)</a></div>`;
   const copyOnly='<div class="acts"><button id="copy">Copier le résumé</button></div>';
-  const clearOn=()=>svg.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));
+  const clearOn=()=>{curSel=null;svg.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));};
   const mark=sel=>svg.querySelectorAll(sel).forEach(n=>n.classList.add('on'));
   const ensLi=c=>{const e=ENS.get(c);return e?`<li><a href="#" class="lnk" data-go-e="${esc(c)}">${esc(e.n)}</a> <span class="ha">${esc(c)}</span></li>`:''};
   const e54Li=c=>{const e=E54.get(c);return e?`<li><a href="#" class="lnk" data-go-f="${esc(c)}">${esc(e.n)}</a> <span class="ha">${esc(c)}</span></li>`:''};
@@ -595,7 +680,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const html=ORDER.filter(k=>byK[k]).map(k=>`<p class="k">${esc(LAB[k])} (${byK[k].length})</p><ul>`+byK[k].map(([i,ha,edge])=>`<li${edge?' class="edge"':''}><a href="#" class="lnk" data-go-z="${i}">${esc(Z[i].n)}</a>${withHa?` <span class="ha">${edge?'contact en limite, ':''}${fmt(ha,ha<10?1:0)} ha</span>`:''}</li>`).join('')+'</ul>').join('');
     const parts=ORDER.filter(k=>byK[k]).map(k=>{const l=byK[k].filter(x=>!x[2]);return l.length?LAB[k]+' : '+l.map(([i])=>Z[i].n+(Z[i].id&&!['q','sc','si'].includes(k)?' ('+Z[i].id+')':'')).join(', '):'';}).filter(Boolean);
     return [html,parts];}
-  function showCom(c,zoom){const m=COM.get(c);if(!m)return;clearOn();mark(`[data-c="${c}"]`);const meuse=m.d==='55';
+  function showCom(c,zoom){const m=COM.get(c);if(!m)return;clearOn();curSel={t:'com',id:c};saveHash();mark(`[data-c="${c}"]`);const meuse=m.d==='55';
     m.e.forEach(x=>mark(meuse?`[data-e="${x}"]`:`[data-e54="${x}"]`));m.r.forEach(x=>mark(`[data-r="${x}"]`));m.pr.forEach(x=>mark(`[data-id="${x}"]`));
     m.z.forEach(([i])=>zEls.get(i)?.classList.add('on'));m.w.forEach(i=>mark(`[data-w="${i}"]`));
     const [zHtml,zParts]=zoneBlocks(m.z,true);
@@ -620,7 +705,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const fmtCt=m2=>{const ha=Math.floor(m2/10000),a=Math.floor(m2%10000/100),ca=m2%100;return `${ha} ha ${String(a).padStart(2,'0')} a ${String(ca).padStart(2,'0')} ca`;};
   function showParc(code,i){const P=CAD.get(code)?.[i];if(!P)return;const m=COM.get(code);clearOn();svg.querySelector(`[data-pc="${code}:${i}"]`)?.classList.add('on');
     const pbb=bbOf(P.rings);const [cx,cy]=centroid(P.rings);const g=gmAt(cx,cy);const ep=D.epci[m.ep];
-    const idu=code+(P.ab||'000')+P.s.padStart(2,'0')+P.n.padStart(4,'0');
+    const idu=code+(P.ab||'000')+P.s.padStart(2,'0')+P.n.padStart(4,'0');curSel={t:'p',id:idu};saveHash();
     const ens=D.ens.filter(e=>touches(P.rings,pbb,e)),e54=D.ens54.filter(e=>touches(P.rings,pbb,e)),prs=D.pr.filter(p=>touches(P.rings,pbb,p));
     const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>[z.i,0,0]);
     const [zHtml,zParts]=zoneBlocks(zs,false);
@@ -633,15 +718,27 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       (e54.length?`<p class="k">ENS de Meurthe-et-Moselle</p><ul>${e54.map(e=>e54Li(e.c)).join('')}</ul>`:'')+
       (prs.length?`<p class="k">Paysage remarquable</p><ul>${prs.map(p=>`<li>${esc(p.n)}</li>`).join('')}</ul>`:'')+zHtml+
       (!ens.length&&!e54.length&&!prs.length&&!zs.length?'<p>Aucun ENS, paysage remarquable ni zonage ne touche cette parcelle.</p>':'')+
-      '<div id="geobox"></div><p class="muted">Croisement sur tracés simplifiés : en bordure de zonage, vérifie sur la couche d\'origine.</p>'+acts(cx,cy,18);
+      `<div class="acts"><button id="seladd">${SEL.has(idu)?'Retirer de la sélection':'Ajouter à la sélection'}</button></div><p class="muted selhint">Astuce : Maj + clic (ou Ctrl/Cmd + clic) sur une parcelle l'ajoute ou la retire de la sélection.</p>`+
+      '<div id="geobox"></div><div id="urbbox"><p class="muted">PLU et cultures PAC : recherche…</p></div><div id="dvbox"></div><p class="muted">Croisement sur tracés simplifiés : en bordure de zonage, vérifie sur la couche d\'origine.</p>'+acts(cx,cy,18);
     const myCard=++cardSeq;loadGeol().then(()=>{if(myCard!==cardSeq)return;const sh=geoShares(P.rings,pbb);const gb=document.getElementById('geobox');if(!gb)return;gb.innerHTML=geoHtml(sh);if(sh.length)copyText+=' Géologie : '+sh.map(v=>`${v.f.n} ${v.f.d}${sh.length>1?' ('+v.p+' %)':''}`).join(', ')+'.';}).catch(()=>{});
+    loadDvf().then(()=>{if(myCard!==cardSeq)return;const b=document.getElementById('dvbox');if(!b)return;const L=(DV.byP.get(idu)||[]).map(i=>DV.m[i]);
+      if(L.length){b.innerHTML=`<p class="k">Vendue (DVF ${esc(DV.per)})</p><ul>${L.map(dvLi).join('')}</ul>`;copyText+=' Ventes DVF : '+L.map(m=>`${dDate(m.d)}, ${eur(m.v/m.ha)}/ha`).join(' ; ')+'.';}}).catch(()=>{});
+    Promise.all([wfLoad('plu',pbb),wfLoad('rpg',pbb)]).then(()=>{if(myCard!==cardSeq)return;const ub=document.getElementById('urbbox');if(!ub)return;
+      const pl=wfShares('plu',P.rings,pbb),rp=wfShares('rpg',P.rings,pbb);
+      const plT=pl.length&&pl.some(v=>v.t)?sharesTxt(pl,'hors zonage'):'aucun document d\'urbanisme publié sur le Géoportail de l\'urbanisme ici (règlement national d\'urbanisme probable, à vérifier en mairie)';
+      const rpT=rp.some(v=>v.t)?sharesTxt(rp,'non déclaré'):'aucune culture déclarée à la PAC en 2025';
+      ub.innerHTML=`<p class="k">Urbanisme</p><ul><li>${esc(plT)}</li></ul><p class="k">Culture déclarée PAC 2025 (RPG)</p><ul><li>${esc(rpT)}</li></ul>`;
+      copyText+=` Urbanisme : ${plT}. Culture PAC 2025 : ${rpT}.`;}).catch(()=>{const ub=document.getElementById('urbbox');if(ub)ub.innerHTML='<p class="muted">PLU et cultures PAC indisponibles pour le moment (Géoplateforme).</p>';});
     const parts=[];if(ens.length)parts.push('ENS : '+ens.map(e=>`${e.n} (${e.c})`).join(', '));if(e54.length)parts.push('ENS 54 : '+e54.map(e=>`${e.n} (${e.c})`).join(', '));if(prs.length)parts.push('paysage remarquable : '+prs.map(p=>p.n).join(', '));
     parts.push(...zParts);
     copyText=`Parcelle ${ref}, commune de ${m.n}${ep?' ('+ep.n+')':''}, ${fmtCt(P.ct)}`+(g?`, géomarché secteur ${g.id}`:'')+'. '+(parts.length?parts.join(' ; ')+'.':'Aucun ENS, paysage remarquable ni zonage ne touche la parcelle.');}
   card.addEventListener('click',ev=>{const t=ev.target,d=t.dataset;if(t.matches('a.lnk'))ev.preventDefault();
     if(t.id==='dlcsv'&&secCsv){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([secCsv.text],{type:'text/csv;charset=utf-8'}));a.download=secCsv.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);return;}
-    if(d.hf!==undefined){hiForm(+d.hf);return;}if(d.goP){const [c,i]=d.goP.split(':');showParc(c,+i);return;}if(d.goSame&&lastD){const L=lastD;if(L.e)showEns(L.e);else if(L.e54)showE54(L.e54);else if(L.r)showRiv(L.r);else if(L.z)showZ(+L.z);else if(L.w)showW(+L.w);return;}
+    if(d.dvGo!==undefined){showDvf(+d.dvGo);return;}
+    if(d.hf!==undefined){hiForm(+d.hf);return;}if(d.goP){const [c,i]=d.goP.split(':');showParc(c,+i);return;}if(d.goSame&&lastD){const L=lastD;if(L.e)showEns(L.e);else if(L.e54)showE54(L.e54);else if(L.r)showRiv(L.r);else if(L.z)showZ(+L.z);else if(L.w)showW(+L.w);else if(L.dv!==undefined)showDvf(+L.dv);else if(L.wf)showWf(L.wf);else if(L.za!==undefined)showZa(+L.za);return;}
     if(d.goC)showCom(d.goC,false);else if(d.goE)showEns(d.goE);else if(d.goF)showE54(d.goF);else if(d.goR)showRiv(d.goR);else if(d.goZ)showZ(+d.goZ);else if(d.goW)showW(+d.goW);
+    else if(t.id==='clink'){copyLink(t);}
+    else if(t.id==='seladd'&&curSel&&curSel.t==='p'){const [c,i]=[curSel.id.slice(0,5),null];const v=[...CAD.get(c).entries()].find(([k,P])=>iduOf(c,P)===curSel.id);if(v)selToggle(c,v[0]);}
     else if(t.id==='copy'){try{navigator.clipboard.writeText(copyText).then(()=>{t.textContent='Copié';},()=>{t.textContent='Copie impossible';});}catch(_){t.textContent='Copie impossible';}}});
   // recherche commune
   const label=c=>c.d==='55'?c.n:`${c.n} (${c.d})`;
@@ -673,15 +770,16 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   pgo.addEventListener('click',locate);pn.addEventListener('keydown',e=>{if(e.key==='Enter')locate();});
   // survol et clic
   let moved=false,drag=null;const pts=new Map();let pinch=null;
-  const nameOf=d=>{if(d.za!==undefined&&ZA){const z=ZA.z[+d.za];return z?`ZAER ${(ZA.fil[z.f]||z.f).toLowerCase()} : ${z.n}`:'';}if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
+  const nameOf=d=>{if(d.dv!==undefined&&DV){const m=DV.m[+d.dv];return m?`Vente ${dDate(m.d)} · ${fmt(m.ha,1)} ha ${m.t} · ${eur(m.v/m.ha)}/ha`:'';}if(d.wf){const [k,i]=d.wf.split(':');const f=WF[k].F[+i];return f?(k==='rpg'?'Culture PAC 2025 : ':'')+WF[k].txt(f.p):'';}if(d.za!==undefined&&ZA){const z=ZA.z[+d.za];return z?`ZAER ${(ZA.fil[z.f]||z.f).toLowerCase()} : ${z.n}`:'';}if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
     return d.e?ENS.get(d.e).n:d.e54?E54.get(d.e54).n:d.r?RIV.get(d.r).n:d.z?LAB[Z[+d.z].k]+' – '+Z[+d.z].n:d.w?'Parc éolien '+WIND[+d.w].n:d.c?label(COM.get(d.c)):'';};
   svg.addEventListener('pointermove',ev=>{if(pts.size)return;let s=nameOf(ev.target.dataset);if(clickMode()==='geol'&&GEO){const p=toVB(ev);const f=geoAt(p.x,p.y);if(f&&f.n!=='hydro')s=(s?s+' · ':'')+f.n+' – '+f.d;}
     if(s){const r=mapbox.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
   svg.addEventListener('pointerleave',()=>tip.style.display='none');
   svg.addEventListener('click',ev=>{if(moved)return;const d=ev.target.dataset;
-    const cm=clickMode();if(cm==='gm'&&!d.pc){const p=toVB(ev);const g=gmAt(p.x,p.y);if(g){showSector(g);return;}}
+    if(d.pc&&(ev.shiftKey||ev.ctrlKey||ev.metaKey)){const [c,i]=d.pc.split(':');selToggle(c,+i);return;}
+    const cm=clickMode();if(cm==='gm'&&!d.pc&&d.dv===undefined&&!d.wf&&d.za===undefined){const p=toVB(ev);const g=gmAt(p.x,p.y);if(g){showSector(g);return;}}
     if(cm==='geol'){const p=toVB(ev);showGeoPoint(p.x,p.y,{...d}).catch(()=>{});return;}
-    if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.za!==undefined)showZa(+d.za);else if(d.c)showCom(d.c,false);});
+    if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.za!==undefined)showZa(+d.za);else if(d.wf)showWf(d.wf);else if(d.dv!==undefined)showDvf(+d.dv);else if(d.c)showCom(d.c,false);});
   // zoom et déplacement
   function zoomTo(x,y,w,h){const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
   function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,(LIVE?.4:3)*F),Math.max(V0[2],V0[3]*VW/VH)*1.5*F),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];moveView();}
@@ -725,7 +823,66 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('prl').innerHTML=D.pr.slice().sort((a,b)=>b.km2-a.km2).map(p=>`<li><button class="lnk" data-pr="${esc(p.id)}">${esc(p.n)}</button><small>${fmt(p.km2)} km² dans la zone${p.share<95?' · '+p.share+' % du périmètre':''}</small></li>`).join('');
   document.getElementById('prl').addEventListener('click',ev=>{const id=ev.target.dataset.pr;if(!id)return;clearOn();mark(`[data-id="${id}"]`);ensureOn('prp');
     const p=svg.querySelector(`[data-id="${id}"]`).getBBox();zoomTo(p.x-20,p.y-20,p.width+40,p.height+40);mapbox.scrollIntoView({behavior:'smooth',block:'center'});});
+  // sélection de plusieurs parcelles
+  const SEL=new Map();const selsec=document.getElementById('selsec');
+  const iduOf=(code,P)=>code+(P.ab||'000')+P.s.padStart(2,'0')+P.n.padStart(4,'0');
+  function selRender(){selsec.classList.toggle('hide',!SEL.size);let tot=0;const items=[];
+    for(const [id,{code,i}] of SEL){const P=CAD.get(code)?.[i];if(!P)continue;tot+=P.ct;items.push(`<li>${esc(COM.get(code).n)} · ${esc((P.ab?P.ab+' ':'')+P.s+' '+P.n)} · ${fmtCt(P.ct)} <button data-sdel="${id}" aria-label="Retirer">✕</button></li>`);}
+    document.getElementById('selsum').textContent=`${SEL.size} parcelle${SEL.size>1?'s':''} · ${fmtCt(tot)}`;document.getElementById('sellist').innerHTML=items.join('');
+    const b=document.getElementById('seladd');if(b&&curSel&&curSel.t==='p')b.textContent=SEL.has(curSel.id)?'Retirer de la sélection':'Ajouter à la sélection';saveHash();}
+  function selToggle(code,i){const P=CAD.get(code)?.[i];if(!P)return;const id=iduOf(code,P);const e=svg.querySelector(`[data-pc="${code}:${i}"]`);
+    if(SEL.has(id)){SEL.delete(id);e?.classList.remove('sel');}else{SEL.set(id,{code,i});e?.classList.add('sel');}selRender();}
+  async function selToggleIdu(id,show){const i=await selectIdu(id,false);if(i==null)return;if(!SEL.has(id))selToggle(id.slice(0,5),i);}
+  document.getElementById('sellist').addEventListener('click',e=>{const id=e.target.dataset.sdel;if(!id)return;const v=SEL.get(id);if(v)selToggle(v.code,v.i);});
+  document.getElementById('selclr').addEventListener('click',()=>{for(const [,v] of [...SEL])selToggle(v.code,v.i);});
+  async function parcelInfo(code,i){const P=CAD.get(code)[i];const m=COM.get(code);const pbb=bbOf(P.rings);const [cx,cy]=centroid(P.rings);const g=gmAt(cx,cy);
+    const ens=D.ens.filter(e=>touches(P.rings,pbb,e)).map(e=>e.n+' ('+e.c+')');const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>LAB[z.k]+' : '+z.n);
+    let geo=[],plu=[],rpg=[],dv=[];try{await loadGeol();geo=geoShares(P.rings,pbb).map(v=>({t:v.f.n+' '+v.f.d,p:v.p}));}catch(_){}
+    try{await Promise.all([wfLoad('plu',pbb),wfLoad('rpg',pbb)]);plu=wfShares('plu',P.rings,pbb);rpg=wfShares('rpg',P.rings,pbb);}catch(_){}
+    try{await loadDvf();dv=(DV.byP.get(iduOf(code,P))||[]).map(i=>DV.m[i]);}catch(_){}
+    return {P,m,g,ens,zs,geo,plu,rpg,dv,id:iduOf(code,P)};}
+  const shTxt=(a,none='—')=>a.map(v=>(v.t||none)+(a.length>1?` (${v.p} %)`:'')).join(' · ');
+  async function selInfos(){const out=[];for(const [,v] of SEL)out.push(await parcelInfo(v.code,v.i));return out;}
+  document.getElementById('selcsv').addEventListener('click',async e=>{const b=e.currentTarget;b.textContent='Préparation…';const L=await selInfos();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=['Commune;Code INSEE;Référence;Identifiant;Contenance (m²);Secteur géomarché;ENS;Zonages;Géologie;Urbanisme (PLU / carte communale);Culture PAC 2025;Ventes DVF 2021-2024',
+      ...L.map(x=>[q(x.m.n),q(x.m.c),q((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n),q(x.id),x.P.ct,q(x.g?x.g.id:''),q(x.ens.join(' | ')),q(x.zs.join(' | ')),q(shTxt(x.geo)),q(x.plu.some(v=>v.t)?shTxt(x.plu,'hors zonage'):'aucun document publié (RNU probable)'),q(shTxt(x.rpg,'non déclaré')),q(x.dv.map(m=>`${dDate(m.d)} ${Math.round(m.v/m.ha)} €/ha`).join(' | '))].join(';'))];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='selection_parcelles.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);b.textContent='Télécharger (CSV)';});
+  document.getElementById('seldet').addEventListener('click',async e=>{const b=e.currentTarget;b.textContent='Calcul…';const L=await selInfos();b.textContent='Fiche cumulée';if(!L.length)return;clearOn();
+    const tot=L.reduce((a,x)=>a+x.P.ct,0);const W=(arr,fn)=>{const mp=new Map();for(const x of L){for(const v of fn(x))mp.set(v.t,(mp.get(v.t)||0)+x.P.ct*v.p/100);}return [...mp].sort((a,b)=>b[1]-a[1]).filter(v=>v[1]>0);};
+    const blk=(title,arr)=>arr.length?`<p class="k">${title}</p><ul>${arr.map(([t,a])=>`<li>${esc(t||'—')} <span class="ha">${fmtCt(Math.round(a))} · ${Math.round(a*100/tot)} %</span></li>`).join('')}</ul>`:'';
+    const cnt=fn=>{const mp=new Map();for(const x of L)for(const t of new Set(fn(x)))mp.set(t,(mp.get(t)||0)+1);return [...mp].sort((a,b)=>b[1]-a[1]);};
+    const lst=(title,arr)=>arr.length?`<p class="k">${title}</p><ul>${arr.map(([t,n])=>`<li>${esc(t)} <span class="ha">${n} parcelle${n>1?'s':''}</span></li>`).join('')}</ul>`:'';
+    const secs=W(0,x=>x.g?[{t:'Secteur '+x.g.id,p:100}]:[]);const coms=W(0,x=>[{t:x.m.n,p:100}]);
+    card.innerHTML=`<p class="k">Sélection</p><h3>${L.length} parcelles · ${fmtCt(tot)}</h3>`+blk('Communes',coms)+blk('Géomarché',secs)+blk('Géologie',W(0,x=>x.geo))+blk('Urbanisme',W(0,x=>x.plu))+blk('Culture PAC 2025',W(0,x=>x.rpg.map(v=>({t:v.t||'non déclaré',p:v.p}))))+
+      lst('ENS',cnt(x=>x.ens))+lst('Zonages',cnt(x=>x.zs))+(L.some(x=>x.dv.length)?`<p class="k">Ventes DVF ${esc(DV.per)}</p><ul>${L.flatMap(x=>x.dv.map(m=>`<li>${esc((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n)} : ${dDate(m.d)}, ${eur(m.v/m.ha)}/ha</li>`)).join('')}</ul>`:'')+
+      '<p class="muted">Surfaces calculées sur la contenance cadastrale, réparties selon les parts estimées sur tracés simplifiés.</p>'+copyOnly;
+    copyText=`Sélection de ${L.length} parcelles (${fmtCt(tot)}) : `+L.map(x=>`${x.m.n} ${(x.P.ab?x.P.ab+' ':'')+x.P.s} ${x.P.n}`).join(', ')+'.';
+    if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});});
+  // lien partageable : l'adresse garde le cadrage, les fonds, les couches et la sélection
+  function stateHash(){const vw=visW(),vh=vw*VH/VW;const cx=V[0]+V[2]/2,cy=V[1]+V[3]/2;
+    const f=STACK.filter(l=>l.on).map(l=>l.n+(l.op<1?'.'+Math.round(l.op*100):'')).join('~');
+    const c=[...layersBox.querySelectorAll('.items input:checked')].map(i=>i.dataset.l).join('~');
+    let h=`v=${cx.toFixed(1)},${cy.toFixed(1)},${vw.toFixed(1)}&f=${f}`;if(c)h+=`&c=${c}`;if(curSel)h+=`&${curSel.t}=${curSel.id}`;if(SEL&&SEL.size)h+='&s='+[...SEL.keys()].join('~');return h;}
+  function saveHash(){if(!hashReady)return;clearTimeout(hashT);hashT=setTimeout(()=>{try{history.replaceState(null,'','#'+stateHash());}catch(_){}} ,350);}
+  const toastEl=document.getElementById('toast');let toastT=0;const toast=m=>{toastEl.textContent=m;toastEl.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>toastEl.style.display='none',2200);};
+  function copyLink(btn){const u=location.href.split('#')[0]+'#'+stateHash();try{history.replaceState(null,'','#'+stateHash());}catch(_){}
+    const ok=()=>{toast('Lien copié : colle-le dans un message');if(btn&&btn.id==='clink')btn.textContent='Lien copié';};
+    try{navigator.clipboard.writeText(u).then(ok,()=>prompt('Copie ce lien :',u));}catch(_){prompt('Copie ce lien :',u);}}
+  document.getElementById('zlink').addEventListener('click',e=>copyLink(e.currentTarget));
+  async function selectIdu(idu,show){const code=idu.slice(0,5);if(D.cad[code]===undefined)return null;const L=await ensureCommune(code);const ab=idu.slice(5,8),se=idu.slice(8,10).replace(/^0/,''),nu=String(+idu.slice(10));
+    const i=L.findIndex(P=>(P.ab||'000')===ab&&P.s.replace(/^0/,'')===se&&String(+P.n)===nu);if(i<0)return null;if(show)showParc(code,i);return i;}
+  async function applyHash(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('v')&&!h.get('f'))return false;
+    if(h.has('c')){const want=new Set(h.get('c').split('~'));layersBox.querySelectorAll('.items input').forEach(i=>{i.checked=want.has(i.dataset.l);});syncAll();}
+    if(h.get('f')){const parts=h.get('f').split('~').map(x=>{const [n,o]=x.split('.');return {n,op:o?(+o)/100:1};}).filter(x=>BN[x.n]);
+      if(parts.length){const rest=STACK.filter(l=>!parts.some(p=>p.n===l.n)).map(l=>({...l,on:false}));STACK=[...parts.map(p=>({n:p.n,on:true,op:p.op})),...rest];base=parts[parts.length-1].n;}}
+    applyBase();applyVis();
+    if(h.get('v')){const [cx,cy,vw]=h.get('v').split(',').map(Number);if(isFinite(cx)&&isFinite(vw)&&vw>0){const vh=vw*VH/VW;zoomTo(cx-vw/2,cy-vh/2,vw,vh);}}
+    if(h.get('s'))for(const id of h.get('s').split('~'))await selToggleIdu(id,false);
+    if(h.get('p'))await selectIdu(h.get('p'),true);else if(h.get('com')&&COM.has(h.get('com')))showCom(h.get('com'),false);
+    return true;}
   setBase('photo');zoomTo(...VM);
+  applyHash().catch(()=>{}).finally(()=>{hashReady=true;saveHash();});
+  addEventListener('hashchange',()=>{if(location.hash.slice(1)!==stateHash())applyHash().catch(()=>{});});
 });
 }
 </script>
