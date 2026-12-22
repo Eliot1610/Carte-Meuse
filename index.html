@@ -41,9 +41,14 @@ h2::before{content:"→ ";color:var(--pr)}
 .ovp.open .ovt{display:none}.ovb{display:none}
 .ovp.open .ovb{display:flex;flex-direction:column;gap:10px;width:250px;padding:12px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:14px}
 .ovh{display:flex;justify-content:space-between;align-items:center}.ovh button{border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
-.ovb label{display:flex;flex-direction:column;gap:4px;font-weight:600}.ovb select{font:14px Overpass,sans-serif;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 6px}
-.ovb output{font-weight:400;color:var(--mute)}.ovb input[type=range]{width:100%}
-.ovb.dis label:not(:first-of-type){opacity:.45;pointer-events:none}
+.ovn{margin:0;color:var(--mute);font-size:13px;line-height:1.35}
+.ovl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ovl li{display:grid;grid-template-columns:28px 22px 1fr;grid-template-rows:auto auto;align-items:center;gap:2px 6px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);user-select:none;touch-action:none}
+.ovl li.drag{box-shadow:0 4px 14px rgba(0,0,0,.25);border-color:var(--sel);position:relative;z-index:2}
+.ovl .hd{cursor:grab;font-size:18px;color:var(--mute);border:0;background:none;padding:0;min-height:32px;touch-action:none}
+.ovl li.drag .hd{cursor:grabbing}
+.ovl .nm{font-weight:600}.ovl .rg{grid-column:2/4;display:flex;align-items:center;gap:8px}.ovl .rg input{flex:1}.ovl .rg output{min-width:38px;text-align:right;color:var(--mute);font-size:13px}
+.ovl li:not(.on) .rg{display:none}.ovl li:not(.on) .nm{color:var(--mute)}
 .app.full{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
 .app.full .mapbox{height:100%;border:0}
 .app.full .side{position:absolute;top:10px;right:64px;width:min(400px,calc(100vw - 84px));max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
@@ -175,10 +180,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
     <div class="ovp" id="ovp">
       <button id="ovt" class="ovt" type="button" aria-expanded="false" aria-controls="ovb" title="Superposer un deuxième fond">◧</button>
       <div class="ovb" id="ovb">
-        <div class="ovh"><b>Superposer un fond</b><button id="ovx" type="button" aria-label="Replier">✕</button></div>
-        <label>Deuxième fond<select id="ovs"><option value="">Aucun</option><option value="simple">Simple</option><option value="plan">Plan IGN</option><option value="photo">Photo</option><option value="gm">Géomarché</option><option value="geol">Géologie</option></select></label>
-        <label>Au premier plan<select id="ovpos"><option value="front">le deuxième fond</option><option value="back">le fond principal</option></select></label>
-        <label>Opacité du premier plan <output id="ovv">50 %</output><input type="range" id="ovo" min="0" max="100" step="5" value="50"></label>
+        <div class="ovh"><b>Superposer des fonds</b><button id="ovx" type="button" aria-label="Replier">✕</button></div>
+        <p class="ovn">Coche les fonds à afficher et glisse-les avec ⠿ : en haut, le premier plan ; en bas, l'arrière-plan.</p>
+        <ul id="ovl" class="ovl"></ul>
       </div>
     </div>
     <div class="zoom">
@@ -255,8 +259,9 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.3.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.4.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.4.0</b> (22/12/2026) : superposition de plusieurs fonds, ordre au glisser-déposer et opacité par fond.</li>
       <li><b>2.3.0</b> (22/12/2026) : superposition de deux fonds avec réglage de l'opacité et de l'ordre.</li>
       <li><b>2.2.2</b> (22/12/2026) : mention de fréquentation retirée des sources.</li>
       <li><b>2.2.1</b> (22/12/2026) : bouton de recentrage retiré.</li>
@@ -407,33 +412,48 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       drawLive(k,mpp);}}
   // fonds : un fond principal + un deuxième fond superposable (opacité, ordre)
   const ATTR={simple:'Limites © IGN',plan:'Plan IGN © IGN – Géoplateforme',photo:'Orthophoto © IGN – Géoplateforme',gm:'Géomarché (Meuse), limites calées sur la géologie BRGM 1/50 000',geol:'Carte géologique harmonisée 1/50 000 © BRGM'};
-  const OV={b:null,op:.5,pos:'front'};
-  const clickMode=()=>['gm','geol'].includes(base)?base:(['gm','geol'].includes(OV.b)?OV.b:null);
-  function act(){const A=new Set([base]);if(OV.b)A.add(OV.b);return A;}
-  const front=()=>OV.b?(OV.pos==='front'?OV.b:base):base,back=()=>OV.b?(OV.pos==='front'?base:OV.b):null;
-  function applyBase(){const A=act();const tiles=A.has('photo')||A.has('plan');
+  // pile de fonds : en haut de la liste = premier plan ; chaque fond a sa case et son opacité
+  const BN={simple:'Simple',plan:'Plan IGN',photo:'Photo',gm:'Géomarché',geol:'Géologie'};
+  let STACK=['geol','gm','plan','photo','simple'].map(n=>({n,on:false,op:1}));
+  const onL=()=>STACK.filter(l=>l.on);
+  function act(){return new Set(onL().map(l=>l.n));}
+  const clickMode=()=>{const l=onL().find(l=>l.n==='gm'||l.n==='geol');return l?l.n:null;};
+  function applyBase(){if(!onL().length)STACK.find(l=>l.n===base).on=true;
+    const A=act();const tiles=A.has('photo')||A.has('plan');const L=onL();base=L[L.length-1].n;
     for(const n in W){W[n].classList.toggle('hide',n==='simple'?!(A.has('simple')||!tiles):!A.has(n));W[n].style.opacity='';}
     if(!A.has('simple')&&!tiles)BC.appendChild(W.simple);
     for(const n in W)if(!A.has(n)&&n!=='simple')BC.appendChild(W[n]);
-    if(back())BC.appendChild(W[back()]);BC.appendChild(W[front()]);
-    if(OV.b)W[front()].style.opacity=OV.op;
-    const ph=front()==='photo'&&(!OV.b||OV.op>=.5)||back()==='photo'&&OV.op<.5;svg.classList.toggle('photo',ph);svg.classList.toggle('plan',!ph&&(front()==='plan'||back()==='plan'));
+    [...L].reverse().forEach(l=>{BC.appendChild(W[l.n]);if(l.op<1)W[l.n].style.opacity=l.op;});
+    const dom=(L.find(l=>l.op>=.5)||L[L.length-1]).n;svg.classList.toggle('photo',dom==='photo');svg.classList.toggle('plan',dom==='plan');
+    document.querySelectorAll('input[name=bm]').forEach(r=>r.checked=L.length===1&&r.value===base);
     G.gml2.classList.toggle('hide',!A.has('geol')||!document.getElementById('geogm').checked);document.getElementById('geoleg').classList.toggle('hide',!A.has('geol'));if(A.has('geol'))loadGeol().catch(()=>{});
     document.getElementById('gmleg').classList.toggle('hide',!A.has('gm'));
-    document.getElementById('attr').textContent=[...A].map(n=>ATTR[n]).join(' · ');drawTiles();}
-  function setBase(b){base=b;if(OV.b===b){OV.b=null;const o=document.getElementById('ovs');if(o)o.value='';}
-    document.querySelectorAll('#ovs option').forEach(o=>o.disabled=o.value===b);applyBase();}
+    document.getElementById('attr').textContent=L.map(l=>ATTR[l.n]).join(' · ');
+    const t=document.getElementById('ovt');if(t)t.style.outline=L.length>1?'2px solid var(--sel)':'';
+    if(window.renderStack)renderStack();drawTiles();}
+  function setBase(b){base=b;STACK.forEach(l=>{l.on=l.n===b;l.op=1;});applyBase();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
-  {const p=document.getElementById('ovp'),t=document.getElementById('ovt'),bx=document.getElementById('ovb'),os=document.getElementById('ovs'),op=document.getElementById('ovpos'),oo=document.getElementById('ovo'),ov=document.getElementById('ovv'),bm=document.querySelector('.bm');
+  {const p=document.getElementById('ovp'),t=document.getElementById('ovt'),ul=document.getElementById('ovl'),bm=document.querySelector('.bm');
     const setOpen=o=>{p.classList.toggle('open',o);t.setAttribute('aria-expanded',o);};
     t.addEventListener('click',()=>setOpen(true));document.getElementById('ovx').addEventListener('click',()=>setOpen(false));
-    const sync=()=>{bx.classList.toggle('dis',!OV.b);t.style.outline=OV.b?'2px solid var(--sel)':'';};
-    os.addEventListener('change',()=>{OV.b=os.value||null;sync();applyBase();});
-    op.addEventListener('change',()=>{OV.pos=op.value;applyBase();});
-    oo.addEventListener('input',()=>{OV.op=oo.value/100;ov.textContent=oo.value+' %';if(OV.b)W[front()].style.opacity=OV.op;});
-    oo.addEventListener('change',()=>applyBase());
+    window.renderStack=()=>{ul.innerHTML=STACK.map((l,i)=>`<li data-i="${i}" class="${l.on?'on':''}"><button class="hd" type="button" aria-label="Déplacer ${BN[l.n]} (flèches haut et bas)" title="Glisser pour changer l'ordre">⠿</button><input type="checkbox" ${l.on?'checked':''} aria-label="Afficher ${BN[l.n]}"><span class="nm">${BN[l.n]}</span><span class="rg"><input type="range" min="0" max="100" step="5" value="${Math.round(l.op*100)}" aria-label="Opacité ${BN[l.n]}"><output>${Math.round(l.op*100)} %</output></span></li>`).join('');};
+    ul.addEventListener('change',e=>{const li=e.target.closest('li');if(!li||e.target.type!=='checkbox')return;const l=STACK[+li.dataset.i];l.on=e.target.checked;if(!onL().length){l.on=true;e.target.checked=true;}applyBase();});
+    ul.addEventListener('input',e=>{if(e.target.type!=='range')return;const li=e.target.closest('li');const l=STACK[+li.dataset.i];l.op=e.target.value/100;li.querySelector('output').textContent=e.target.value+' %';W[l.n].style.opacity=l.op<1?l.op:'';});
+    ul.addEventListener('change',e=>{if(e.target.type==='range')applyBase();});
+    const move=(i,j)=>{if(j<0||j>=STACK.length||i===j)return;const [l]=STACK.splice(i,1);STACK.splice(j,0,l);};
+    ul.addEventListener('keydown',e=>{if(!e.target.classList.contains('hd'))return;const i=+e.target.closest('li').dataset.i;const j=e.key==='ArrowUp'?i-1:e.key==='ArrowDown'?i+1:null;if(j===null)return;e.preventDefault();move(i,j);applyBase();ul.querySelector(`li[data-i="${Math.max(0,Math.min(STACK.length-1,j))}"] .hd`)?.focus();});
+    // glisser-déposer (souris et doigt)
+    ul.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(!h)return;e.preventDefault();const li=h.closest('li');const i=+li.dataset.i;const y0=e.clientY;
+      const rows=[...ul.children],R=rows.map(o=>o.getBoundingClientRect()),H=R[i].height+4;let j=i;
+      li.classList.add('drag');h.setPointerCapture(e.pointerId);
+      const mv=ev=>{const dy=ev.clientY-y0;li.style.transform=`translateY(${dy}px)`;const c=R[i].top+R[i].height/2+dy;
+        j=i;for(let k=0;k<R.length;k++){const m=R[k].top+R[k].height/2;if(k<i&&c<m){j=k;break;}if(k>i&&c>m)j=k;}
+        rows.forEach((o,k)=>{if(o===li)return;let sh=0;if(i<j&&k>i&&k<=j)sh=-H;if(i>j&&k<i&&k>=j)sh=H;o.style.transform=sh?`translateY(${sh}px)`:'';});};
+      const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+        rows.forEach(o=>o.style.transform='');li.classList.remove('drag');move(i,j);applyBase();};
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);});
     const place=()=>{const top=bm.offsetTop<40;p.style.top=top?(bm.offsetTop+bm.offsetHeight+8)+'px':'10px';};
-    place();addEventListener('resize',place);new ResizeObserver(place).observe(mapbox);sync();}
+    place();addEventListener('resize',place);new ResizeObserver(place).observe(mapbox);renderStack();}
   // couches de données
   // zones d'accélération des énergies renouvelables (ZAER), chargées à la demande
   const ZACOL={EOLIEN:'#1e88e5',SOLAIRE_PV:'#f9a825',SOLAIRE_THERMIQUE:'#ef6c00',GEOTHERMIE:'#8e24aa',BIOMASSE:'#2e7d32',BIOMETHANE:'#6d4c41',HYDROELECTRICITE:'#00838f',AEROTHERMIE:'#00838f'};
