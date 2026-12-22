@@ -376,7 +376,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
 
 <section class="band wrap notes">
   <h2>Sources et limites</h2>
-  <p><b>ENS de la Meuse</b> : inventaire du Département, mise à jour du <span id="maj"></span> ; sites déclassés non affichés. <b>ENS de Meurthe-et-Moselle</b> : données ouvertes du Département 54. Les autres départements voisins (Ardennes, Marne, Haute-Marne, Moselle, Vosges) ne publient pas leurs ENS en données ouvertes : ils ne figurent pas sur la carte.</p>
+  <p><b>ENS de la Meuse</b> : inventaire du Département, mise à jour du <span id="maj"></span> ; sites déclassés non affichés. Le tracé des cours d'eau ENS est recalé sur la BD TOPO de l'IGN (tronçons de même nom le long du tracé du Département) ; la fiche d'une parcelle signale un cours d'eau ENS à moins de 20 m. <b>ENS de Meurthe-et-Moselle</b> : données ouvertes du Département 54. Les autres départements voisins (Ardennes, Marne, Haute-Marne, Moselle, Vosges) ne publient pas leurs ENS en données ouvertes : ils ne figurent pas sur la carte.</p>
   <p><b>Paysages remarquables</b> : DREAL Lorraine (étude de 1995, fichier de 2012), tracés à dire d'expert, sans valeur de servitude. Ils n'existent que pour l'ex-Lorraine : rien côté Ardennes, Marne ni Haute-Marne.</p>
   <p><b>Zonages</b> : ZNIEFF, Natura 2000, arrêtés de biotope, réserves, Ramsar, PNR et sites géologiques de l'INPN ; sites classés et inscrits ; via la Géoplateforme IGN. Bien UNESCO, carrières, éoliennes et plans de paysage : carte « Carte générale en Grand Est » de la DREAL (Géo-IDE). Hors Meuse, les carrières sont figurées par un disque de surface équivalente. Seules les éoliennes construites ou autorisées sont dessinées.</p>
   <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : tes secteurs v9 (Meuse seulement), limites recalées sur la géologie BRGM là où deux secteurs voisins ont des sols différents ; les limites peuvent donc couper une commune. Parts et surfaces communales par secteur calculées sur tracés simplifiés. <b>Géologie</b> : carte géologique harmonisée de la Meuse au 1/50 000 (BRGM, BD Charm-50, version 2019), tracés simplifiés à environ 6 m ; dans les fiches parcelles, la part de chaque formation est estimée par échantillonnage.</p>
@@ -387,8 +387,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.3</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.1.0</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.1.0</b> (22/12/2026) : la fiche parcelle signale aussi les ZAER et les cours d'eau ENS qui la traversent ou la longent ; tracé des cours d'eau ENS recalé sur la BD TOPO de l'IGN.</li>
       <li><b>3.0.3</b> (22/12/2026) : zoom à la molette progressif et fluide.</li>
       <li><b>3.0.2</b> (22/12/2026) : bouton ✕ pour fermer une fiche (parcelle, zone, commune…) et la sélection de parcelles.</li>
       <li><b>3.0.1</b> (22/12/2026) : navigation plus fluide en plein écran et avec le panneau de superposition ouvert.</li>
@@ -608,7 +609,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const ZACOL={EOLIEN:'#1e88e5',SOLAIRE_PV:'#f9a825',SOLAIRE_THERMIQUE:'#ef6c00',GEOTHERMIE:'#8e24aa',BIOMASSE:'#2e7d32',BIOMETHANE:'#6d4c41',HYDROELECTRICITE:'#00838f',AEROTHERMIE:'#00838f'};
   const ZAG={};Object.keys(ZACOL).forEach(f=>{ZAG[f]=el('g',{class:'hide'},G.zaer);});
   let ZA=null,zaP=null;
-  function loadZaer(){if(zaP)return zaP;zaP=fetch('zaer.json').then(r=>r.json()).then(J=>{ZA=J;
+  let zaD=null;function zaData(){if(zaD)return zaD;zaD=fetch('zaer.json').then(r=>r.json()).then(J=>{ZA=J;return J;}).catch(e=>{zaD=null;throw e;});return zaD;}
+  function loadZaer(){if(zaP)return zaP;zaP=zaData().then(J=>{
       J.z.forEach((z,i)=>{const c=ZACOL[z.f]||'#757575';const e=el('path',{d:z.p,class:'za','data-za':i,style:`fill:${c};stroke:${c}`},ZAG[z.f]||ZAG.AEROTHERMIE);reg(e,z.bb);});
       cull();return J;}).catch(e=>{zaP=null;throw e;});return zaP;}
   // ventes de terres agricoles (DVF), chargées à la demande
@@ -767,6 +769,23 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   function touches(prs,pbb,o){const z=rings(o);const b=z.bb;if(b[0]>pbb[2]||b[2]<pbb[0]||b[1]>pbb[3]||b[3]<pbb[1])return false;
     for(const r of prs)for(const [x,y] of r)if(pip(x,y,z.rs))return true;
     for(const r of z.rs)for(const [x,y] of r)if(x>=pbb[0]&&x<=pbb[2]&&y>=pbb[1]&&y<=pbb[3]&&pip(x,y,prs))return true;return false;}
+  // cours d'eau ENS à moins de 20 m d'une parcelle (tracé recalé sur la BD TOPO)
+  const rivL=new Map(),RB=20/65.6;
+  function rivParts(r){let v=rivL.get(r.c);if(v)return v;const ps=r.p.split('M').map(t=>t.trim()).filter(Boolean).map(t=>t.split(' ').map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&!isNaN(q[1])));
+    let bb=[1e9,1e9,-1e9,-1e9];ps.forEach(p=>p.forEach(([x,y])=>{bb=[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)];}));v={ps,bb};rivL.set(r.c,v);return v;}
+  const psd=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+  const crs=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+  const ssd=(a,b,c,d)=>crs(a,b,c,d)?0:Math.min(psd(a,c,d),psd(b,c,d),psd(c,a,b),psd(d,a,b));
+  function rivNear(prs,pbb){const e=[pbb[0]-RB,pbb[1]-RB,pbb[2]+RB,pbb[3]+RB],out=[];
+    for(const r of D.riv){const L=rivParts(r);if(L.bb[0]>e[2]||L.bb[2]<e[0]||L.bb[1]>e[3]||L.bb[3]<e[1])continue;let hit=false;
+      for(const p of L.ps){for(let i=0;i<p.length-1&&!hit;i++){const a=p[i],b=p[i+1];
+        if(Math.max(a[0],b[0])<e[0]||Math.min(a[0],b[0])>e[2]||Math.max(a[1],b[1])<e[1]||Math.min(a[1],b[1])>e[3])continue;
+        if(pip(a[0],a[1],prs)){hit=true;break;}
+        for(const g of prs){for(let j=0,k=g.length-1;j<g.length;k=j++)if(ssd(a,b,g[k],g[j])<=RB){hit=true;break;}if(hit)break;}}if(hit)break;}
+      if(hit)out.push(r);}return out;}
+  // zones d'accélération des énergies renouvelables touchant une parcelle
+  const zaerAt=(prs,pbb)=>ZA?ZA.z.map((z,i)=>[z,i]).filter(([z])=>!(z.bb[0]>pbb[2]||z.bb[2]<pbb[0]||z.bb[1]>pbb[3]||z.bb[3]<pbb[1])&&touches(prs,pbb,z)):[];
+  const zaLi=([z,i])=>`<li><span class="sw" style="background:${ZACOL[z.f]||'#757575'};display:inline-block;vertical-align:-2px;width:14px;height:11px"></span> <a href="#" class="lnk" data-za-go="${i}">${esc(z.n||'ZAER sans nom')}</a> <span class="ha">${esc((ZA.fil[z.f]||z.f||'')+(z.t?' '+z.t:''))}</span></li>`;
   const centroid=rs=>{let a=0,cx=0,cy=0;const r=rs[0];for(let i=0,j=r.length-1;i<r.length;j=i++){const f=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=f;cx+=(r[j][0]+r[i][0])*f;cy+=(r[j][1]+r[i][1])*f;}
     return a?[cx/(3*a),cy/(3*a)]:r[0];};
   const gmAt=(x,y)=>{const band=D.gm.find(g=>g.band&&pip(x,y,rings(g).rs));return band||D.gm.find(g=>!g.band&&pip(x,y,rings(g).rs));};
@@ -837,7 +856,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const pbb=bbOf(P.rings);const [cx,cy]=centroid(P.rings);const g=gmAt(cx,cy);const ep=D.epci[m.ep];
     const idu=code+(P.ab||'000')+P.s.padStart(2,'0')+P.n.padStart(4,'0');curSel={t:'p',id:idu};saveHash();
     const ens=D.ens.filter(e=>touches(P.rings,pbb,e)),e54=D.ens54.filter(e=>touches(P.rings,pbb,e)),prs=D.pr.filter(p=>touches(P.rings,pbb,p));
-    const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>[z.i,0,0]);
+    const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>[z.i,0,0]);const rv=rivNear(P.rings,pbb);
     const [zHtml,zParts]=zoneBlocks(zs,false);
     const ref=(P.ab?P.ab+' ':'')+P.s+' '+P.n;
     card.innerHTML=`<h3>Parcelle ${esc(ref)}</h3><p class="k"><a href="#" class="lnk" data-go-c="${esc(code)}">${esc(m.n)}</a>${ep?' · '+esc(ep.n):''}</p>
@@ -846,11 +865,15 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       ${g?`<li>Géomarché : <span class="sw" style="background:${g.col};display:inline-block;vertical-align:-2px;width:16px;height:12px"></span> secteur ${g.id}${g.band?' (bande vallée de la Meuse)':''} · prix/ha <span class="tbd">à compléter</span></li>`:''}</ul>`+
       (ens.length?`<p class="k">ENS (${ens.length})</p><ul>${ens.map(e=>ensLi(e.c)).join('')}</ul>`:'')+
       (e54.length?`<p class="k">ENS de Meurthe-et-Moselle</p><ul>${e54.map(e=>e54Li(e.c)).join('')}</ul>`:'')+
-      (prs.length?`<p class="k">Paysage remarquable</p><ul>${prs.map(p=>`<li>${esc(p.n)}</li>`).join('')}</ul>`:'')+zHtml+
-      (!ens.length&&!e54.length&&!prs.length&&!zs.length?'<p>Aucun ENS, paysage remarquable ni zonage ne touche cette parcelle.</p>':'')+
+      (rv.length?`<p class="k">Cours d'eau ENS (traverse ou longe la parcelle)</p><ul>${rv.map(r=>rivLi(r.c)).join('')}</ul>`:'')+
+      (prs.length?`<p class="k">Paysage remarquable</p><ul>${prs.map(p=>`<li>${esc(p.n)}</li>`).join('')}</ul>`:'')+zHtml+'<div id="zabox"></div>'+
+      (!ens.length&&!e54.length&&!rv.length&&!prs.length&&!zs.length?'<p id="nozon">Aucun ENS, cours d\'eau ENS, paysage remarquable ni zonage ne touche cette parcelle.</p>':'')+
       `<div class="acts"><button id="seladd">${SEL.has(idu)?'Retirer de la sélection':'Ajouter à la sélection'}</button></div><p class="muted selhint">Astuce : Maj + clic (ou Ctrl/Cmd + clic) sur une parcelle l'ajoute ou la retire de la sélection.</p>`+
       '<div id="geobox"></div><div id="urbbox"><p class="muted">PLU et cultures PAC : recherche…</p></div><div id="dvbox"></div><p class="muted">Croisement sur tracés simplifiés : en bordure de zonage, vérifie sur la couche d\'origine.</p>'+acts(cx,cy,18);
-    const myCard=++cardSeq;loadGeol().then(()=>{if(myCard!==cardSeq)return;const sh=geoShares(P.rings,pbb);const gb=document.getElementById('geobox');if(!gb)return;gb.innerHTML=geoHtml(sh);if(sh.length)copyText+=' Géologie : '+sh.map(v=>`${v.f.n} ${v.f.d}${sh.length>1?' ('+v.p+' %)':''}`).join(', ')+'.';}).catch(()=>{});
+    const myCard=++cardSeq;
+    zaData().then(()=>{if(myCard!==cardSeq)return;const zl=zaerAt(P.rings,pbb);const b=document.getElementById('zabox');if(!b||!zl.length)return;document.getElementById('nozon')?.remove();
+      b.innerHTML=`<p class="k">Énergies renouvelables : ZAER (${zl.length})</p><ul>${zl.map(zaLi).join('')}</ul>`;copyText+=' ZAER : '+zl.map(([z])=>`${ZA.fil[z.f]||z.f} « ${z.n||'sans nom'} »`).join(', ')+'.';}).catch(()=>{});
+    loadGeol().then(()=>{if(myCard!==cardSeq)return;const sh=geoShares(P.rings,pbb);const gb=document.getElementById('geobox');if(!gb)return;gb.innerHTML=geoHtml(sh);if(sh.length)copyText+=' Géologie : '+sh.map(v=>`${v.f.n} ${v.f.d}${sh.length>1?' ('+v.p+' %)':''}`).join(', ')+'.';}).catch(()=>{});
     loadDvf().then(()=>{if(myCard!==cardSeq)return;const b=document.getElementById('dvbox');if(!b)return;const L=(DV.byP.get(idu)||[]).map(i=>DV.m[i]);
       if(L.length){b.innerHTML=`<p class="k">Vendue (DVF ${esc(DV.per)})</p><ul>${L.map(dvLi).join('')}</ul>`;copyText+=' Ventes DVF : '+L.map(m=>`${dDate(m.d)}, ${eur(m.v/m.ha)}/ha`).join(' ; ')+'.';}}).catch(()=>{});
     Promise.all([wfLoad('plu',pbb),wfLoad('rpg',pbb)]).then(()=>{if(myCard!==cardSeq)return;const ub=document.getElementById('urbbox');if(!ub)return;
@@ -859,12 +882,13 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
       const rpT=rp.some(v=>v.t)?sharesTxt(rp,'non déclaré'):'aucune culture déclarée à la PAC en 2025';
       ub.innerHTML=`<p class="k">Urbanisme</p><ul><li>${esc(plT)}</li></ul><p class="k">Culture déclarée PAC 2025 (RPG)</p><ul><li>${esc(rpT)}</li></ul>`;
       copyText+=` Urbanisme : ${plT}. Culture PAC 2025 : ${rpT}.`;}).catch(()=>{const ub=document.getElementById('urbbox');if(ub)ub.innerHTML='<p class="muted">PLU et cultures PAC indisponibles pour le moment (Géoplateforme).</p>';});
-    const parts=[];if(ens.length)parts.push('ENS : '+ens.map(e=>`${e.n} (${e.c})`).join(', '));if(e54.length)parts.push('ENS 54 : '+e54.map(e=>`${e.n} (${e.c})`).join(', '));if(prs.length)parts.push('paysage remarquable : '+prs.map(p=>p.n).join(', '));
+    const parts=[];if(ens.length)parts.push('ENS : '+ens.map(e=>`${e.n} (${e.c})`).join(', '));if(e54.length)parts.push('ENS 54 : '+e54.map(e=>`${e.n} (${e.c})`).join(', '));if(rv.length)parts.push("cours d'eau ENS longeant ou traversant la parcelle : "+rv.map(r=>`${r.n} (${r.c})`).join(', '));if(prs.length)parts.push('paysage remarquable : '+prs.map(p=>p.n).join(', '));
     parts.push(...zParts);
-    copyText=`Parcelle ${ref}, commune de ${m.n}${ep?' ('+ep.n+')':''}, ${fmtCt(P.ct)}`+(g?`, géomarché secteur ${g.id}`:'')+'. '+(parts.length?parts.join(' ; ')+'.':'Aucun ENS, paysage remarquable ni zonage ne touche la parcelle.');}
+    copyText=`Parcelle ${ref}, commune de ${m.n}${ep?' ('+ep.n+')':''}, ${fmtCt(P.ct)}`+(g?`, géomarché secteur ${g.id}`:'')+'. '+(parts.length?parts.join(' ; ')+'.':'Aucun ENS, cours d\'eau ENS, paysage remarquable ni zonage ne touche la parcelle.');}
   card.addEventListener('click',ev=>{const t=ev.target,d=t.dataset;if(t.matches('a.lnk'))ev.preventDefault();
     if(t.id==='dlcsv'&&secCsv){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([secCsv.text],{type:'text/csv;charset=utf-8'}));a.download=secCsv.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);return;}
     if(d.dvGo!==undefined){showDvf(+d.dvGo);return;}
+    if(d.zaGo!==undefined){const i=+d.zaGo,z=ZA&&ZA.z[i];if(!z)return;ensureOn('zaer_'+z.f);loadZaer().then(()=>showZa(i)).catch(()=>{});showZa(i);return;}
     if(d.hf!==undefined){hiForm(+d.hf);return;}if(d.goP){const [c,i]=d.goP.split(':');showParc(c,+i);return;}if(d.goSame&&lastD){const L=lastD;if(L.e)showEns(L.e);else if(L.e54)showE54(L.e54);else if(L.r)showRiv(L.r);else if(L.z)showZ(+L.z);else if(L.w)showW(+L.w);else if(L.dv!==undefined)showDvf(+L.dv);else if(L.wf)showWf(L.wf);else if(L.za!==undefined)showZa(+L.za);return;}
     if(d.goC)showCom(d.goC,false);else if(d.goE)showEns(d.goE);else if(d.goF)showE54(d.goF);else if(d.goR)showRiv(d.goR);else if(d.goZ)showZ(+d.goZ);else if(d.goW)showW(+d.goW);
     else if(t.id==='clink'){copyLink(t);}
@@ -975,16 +999,18 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   document.getElementById('selclr').addEventListener('click',()=>{for(const [,v] of [...SEL])selToggle(v.code,v.i);});
   document.getElementById('selx').addEventListener('click',()=>document.getElementById('selclr').click());
   async function parcelInfo(code,i){const P=CAD.get(code)[i];const m=COM.get(code);const pbb=bbOf(P.rings);const [cx,cy]=centroid(P.rings);const g=gmAt(cx,cy);
-    const ens=D.ens.filter(e=>touches(P.rings,pbb,e)).map(e=>e.n+' ('+e.c+')');const zs=Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>LAB[z.k]+' : '+z.n);
-    let geo=[],plu=[],rpg=[],dv=[];try{await loadGeol();geo=geoShares(P.rings,pbb).map(v=>({t:v.f.n+' '+v.f.d,p:v.p}));}catch(_){}
+    const ens=[...D.ens.filter(e=>touches(P.rings,pbb,e)).map(e=>e.n+' ('+e.c+')'),...D.ens54.filter(e=>touches(P.rings,pbb,e)).map(e=>e.n+' ('+e.c+', 54)')];
+    const zs=[...D.pr.filter(p=>touches(P.rings,pbb,p)).map(p=>'Paysage remarquable : '+p.n),...Z.filter(z=>ZS[z.k]&&touches(P.rings,pbb,z)).map(z=>LAB[z.k]+' : '+z.n)];
+    const riv=rivNear(P.rings,pbb).map(r=>r.n+' ('+r.c+')');
+    let geo=[],plu=[],rpg=[],dv=[],za=[];try{await zaData();za=zaerAt(P.rings,pbb).map(([z])=>(ZA.fil[z.f]||z.f)+' : '+(z.n||'sans nom'));}catch(_){}try{await loadGeol();geo=geoShares(P.rings,pbb).map(v=>({t:v.f.n+' '+v.f.d,p:v.p}));}catch(_){}
     try{await Promise.all([wfLoad('plu',pbb),wfLoad('rpg',pbb)]);plu=wfShares('plu',P.rings,pbb);rpg=wfShares('rpg',P.rings,pbb);}catch(_){}
     try{await loadDvf();dv=(DV.byP.get(iduOf(code,P))||[]).map(i=>DV.m[i]);}catch(_){}
-    return {P,m,g,ens,zs,geo,plu,rpg,dv,id:iduOf(code,P)};}
+    return {P,m,g,ens,zs,riv,za,geo,plu,rpg,dv,id:iduOf(code,P)};}
   const shTxt=(a,none='—')=>a.map(v=>(v.t||none)+(a.length>1?` (${v.p} %)`:'')).join(' · ');
   async function selInfos(){const out=[];for(const [,v] of SEL)out.push(await parcelInfo(v.code,v.i));return out;}
   document.getElementById('selcsv').addEventListener('click',async e=>{const b=e.currentTarget;b.textContent='Préparation…';const L=await selInfos();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const rows=['Commune;Code INSEE;Référence;Identifiant;Contenance (m²);Secteur géomarché;ENS;Zonages;Géologie;Urbanisme (PLU / carte communale);Culture PAC 2025;Ventes DVF 2021-2024',
-      ...L.map(x=>[q(x.m.n),q(x.m.c),q((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n),q(x.id),x.P.ct,q(x.g?x.g.id:''),q(x.ens.join(' | ')),q(x.zs.join(' | ')),q(shTxt(x.geo)),q(x.plu.some(v=>v.t)?shTxt(x.plu,'hors zonage'):'aucun document publié (RNU probable)'),q(shTxt(x.rpg,'non déclaré')),q(x.dv.map(m=>`${dDate(m.d)} ${Math.round(m.v/m.ha)} €/ha`).join(' | '))].join(';'))];
+    const rows=['Commune;Code INSEE;Référence;Identifiant;Contenance (m²);Secteur géomarché;ENS;Cours d\'eau ENS;Zonages;ZAER (énergies renouvelables);Géologie;Urbanisme (PLU / carte communale);Culture PAC 2025;Ventes DVF 2021-2024',
+      ...L.map(x=>[q(x.m.n),q(x.m.c),q((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n),q(x.id),x.P.ct,q(x.g?x.g.id:''),q(x.ens.join(' | ')),q(x.riv.join(' | ')),q(x.zs.join(' | ')),q(x.za.join(' | ')),q(shTxt(x.geo)),q(x.plu.some(v=>v.t)?shTxt(x.plu,'hors zonage'):'aucun document publié (RNU probable)'),q(shTxt(x.rpg,'non déclaré')),q(x.dv.map(m=>`${dDate(m.d)} ${Math.round(m.v/m.ha)} €/ha`).join(' | '))].join(';'))];
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='selection_parcelles.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);b.textContent='Télécharger (CSV)';});
   document.getElementById('seldet').addEventListener('click',async e=>{const b=e.currentTarget;b.textContent='Calcul…';const L=await selInfos();b.textContent='Fiche cumulée';if(!L.length)return;clearOn();
     const tot=L.reduce((a,x)=>a+x.P.ct,0);const W=(arr,fn)=>{const mp=new Map();for(const x of L){for(const v of fn(x))mp.set(v.t,(mp.get(v.t)||0)+x.P.ct*v.p/100);}return [...mp].sort((a,b)=>b[1]-a[1]).filter(v=>v[1]>0);};
@@ -992,8 +1018,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const cnt=fn=>{const mp=new Map();for(const x of L)for(const t of new Set(fn(x)))mp.set(t,(mp.get(t)||0)+1);return [...mp].sort((a,b)=>b[1]-a[1]);};
     const lst=(title,arr)=>arr.length?`<p class="k">${title}</p><ul>${arr.map(([t,n])=>`<li>${esc(t)} <span class="ha">${n} parcelle${n>1?'s':''}</span></li>`).join('')}</ul>`:'';
     const secs=W(0,x=>x.g?[{t:'Secteur '+x.g.id,p:100}]:[]);const coms=W(0,x=>[{t:x.m.n,p:100}]);
-    card.innerHTML=`<p class="k">Sélection</p><h3>${L.length} parcelles · ${fmtCt(tot)}</h3>`+blk('Communes',coms)+blk('Géomarché',secs)+blk('Géologie',W(0,x=>x.geo))+blk('Urbanisme',W(0,x=>x.plu))+blk('Culture PAC 2025',W(0,x=>x.rpg.map(v=>({t:v.t||'non déclaré',p:v.p}))))+
-      lst('ENS',cnt(x=>x.ens))+lst('Zonages',cnt(x=>x.zs))+(L.some(x=>x.dv.length)?`<p class="k">Ventes DVF ${esc(DV.per)}</p><ul>${L.flatMap(x=>x.dv.map(m=>`<li>${esc((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n)} : ${dDate(m.d)}, ${eur(m.v/m.ha)}/ha</li>`)).join('')}</ul>`:'')+
+    card.innerHTML=`<p class="k">Sélection</p><h3>${L.length} parcelles · ${fmtCt(tot)}</h3>`+blk('Communes',coms)+blk('Géomarché',secs)+blk('Géologie',W(0,x=>x.geo))+blk('Urbanisme',W(0,x=>x.plu.some(v=>v.t)?x.plu.map(v=>({t:v.t||'hors zonage',p:v.p})):[{t:'aucun document d\'urbanisme publié (RNU probable)',p:100}]))+blk('Culture PAC 2025',W(0,x=>x.rpg.map(v=>({t:v.t||'non déclaré',p:v.p}))))+
+      lst('ENS',cnt(x=>x.ens))+lst("Cours d'eau ENS (traverse ou longe)",cnt(x=>x.riv))+lst('Zonages',cnt(x=>x.zs))+lst('Énergies renouvelables (ZAER)',cnt(x=>x.za))+(L.some(x=>x.dv.length)?`<p class="k">Ventes DVF ${esc(DV.per)}</p><ul>${L.flatMap(x=>x.dv.map(m=>`<li>${esc((x.P.ab?x.P.ab+' ':'')+x.P.s+' '+x.P.n)} : ${dDate(m.d)}, ${eur(m.v/m.ha)}/ha</li>`)).join('')}</ul>`:'')+
       '<p class="muted">Surfaces calculées sur la contenance cadastrale, réparties selon les parts estimées sur tracés simplifiés.</p>'+copyOnly;
     copyText=`Sélection de ${L.length} parcelles (${fmtCt(tot)}) : `+L.map(x=>`${x.m.n} ${(x.P.ab?x.P.ab+' ':'')+x.P.s} ${x.P.n}`).join(', ')+'.';
     if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});});
