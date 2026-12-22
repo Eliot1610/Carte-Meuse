@@ -197,6 +197,8 @@ button,input,select{font-family:var(--font)}
 .bm,.ovt,.ovp.open .ovb,#hint,#hint2,#toast,#tip,.attr,.app.full .side,.xbox,.thm{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
   border:1px solid var(--gbrd);box-shadow:var(--gsh),inset 0 1px 0 var(--ghi)}
 .ovp.open .ovb,.app.full .side,.xbox,#tip{background:var(--glass2)}
+/* grands panneaux posés sur la carte : pas de flou (recalculé à chaque image pendant un déplacement), fond presque opaque */
+.app.full .side,.ovp.open .ovb{-webkit-backdrop-filter:none;backdrop-filter:none;background:light-dark(rgba(242,242,247,.96),rgba(12,12,14,.95))}
 .top{position:relative;padding:14px 64px 12px;border-bottom:1px solid var(--sep);background:var(--bg)}
 h1{font-weight:700;letter-spacing:-.02em;font-size:clamp(21px,2.2vw,28px)}
 .thm{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-width:40px;min-height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
@@ -376,8 +378,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.0.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.0.1</b> (22/12/2026) : navigation plus fluide en plein écran et avec le panneau de superposition ouvert.</li>
       <li><b>3.0.0</b> (22/12/2026) : nouvelle présentation façon Apple (verre dépoli), bouton mode clair / sombre.</li>
       <li><b>2.6.1</b> (22/12/2026) : export Word : texte de contexte détaillé par thème, cultures PAC en légende avec leurs couleurs.</li>
       <li><b>2.6.0</b> (22/12/2026) : export en document Word, une ou plusieurs vues avec légende et texte de contexte.</li>
