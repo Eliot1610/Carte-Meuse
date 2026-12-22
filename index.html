@@ -387,8 +387,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   <p><b>Export Word</b> : le bouton document, à gauche de la carte, crée un fichier Word avec la vue actuelle et les vues ajoutées (fonds et couches au choix), leur légende et un texte de contexte calculé sur la zone affichée. Les images sont faites dans ton navigateur à partir de la carte : la police peut différer légèrement.</p>
   <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.1.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 3.1.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>3.1.1</b> (22/12/2026) : photo aérienne et plan IGN sans décalage entre les tuiles au zoom rapproché ; l'image précédente reste affichée pendant le chargement du nouveau niveau de zoom.</li>
       <li><b>3.1.0</b> (22/12/2026) : la fiche parcelle signale aussi les ZAER et les cours d'eau ENS qui la traversent ou la longent ; tracé des cours d'eau ENS recalé sur la BD TOPO de l'IGN.</li>
       <li><b>3.0.3</b> (22/12/2026) : zoom à la molette progressif et fluide.</li>
       <li><b>3.0.2</b> (22/12/2026) : bouton ✕ pour fermer une fiche (parcelle, zone, commune…) et la sélection de parcelles.</li>
@@ -538,16 +539,29 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const tg={};let base='simple';const made=new Set();
   const tb=t=>{const s=tileM(t[1]);const mx=-W2+t[2]*s,my=W2-t[3]*s;return [(mx-P0.mx0)/P0.s,(P0.my1-my)/P0.s,t[4]*s/P0.s,t[5]*s/P0.s];};
   const liveG={};const WMTS={O:['ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'],P:['GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png']};
+  // niveau précédent gardé dessous tant que le nouveau niveau n'est pas chargé (pas de fond flou au changement de zoom)
+  const CUR={},LP={},PEND={},LPT={};
+  function dropLevel(kk){const g=liveG[kk];if(!g)return;g.remove();delete liveG[kk];delete PEND[kk];for(const id of [...made])if(id.startsWith(kk+'_'))made.delete(id);}
+  function dropPrev(k){clearTimeout(LPT[k]);if(LP[k]){dropLevel(LP[k]);LP[k]=null;}}
+  function tileDone(key){if(--PEND[key]<=0&&CUR[key[0]]===key)dropPrev(key[0]);}
   function drawLive(k,mpp){for(const key in liveG)if(key[0]===k)liveG[key].classList.add('hide');
-    if(!LIVE)return;let z=Math.round(Math.log2(2*W2/(256*mpp)));z=Math.min(k==='O'?19:18,z);if(z<=(k==='O'?14:13))return;
-    const key=k+z;for(const kk in liveG)if(kk[0]===k&&kk!==key){liveG[kk].remove();delete liveG[kk];for(const id of [...made])if(id.startsWith(kk+'_'))made.delete(id);}
-    if(!liveG[key])liveG[key]=el('g',{},k==='O'?W.photo:W.plan);liveG[key].classList.remove('hide');
-    const s=tileM(z),n=2**z;const x0=Math.floor((V[0]*P0.s+P0.mx0+W2)/s),x1=Math.floor(((V[0]+V[2])*P0.s+P0.mx0+W2)/s);
+    if(!LIVE)return;let z=Math.round(Math.log2(2*W2/(256*mpp)));z=Math.min(k==='O'?19:18,z);if(z<=(k==='O'?14:13)){dropPrev(k);return;}
+    const key=k+z;
+    if(CUR[k]&&CUR[k]!==key&&liveG[CUR[k]]){if(LP[k]&&LP[k]!==CUR[k])dropLevel(LP[k]);LP[k]=CUR[k]===key?null:CUR[k];clearTimeout(LPT[k]);LPT[k]=setTimeout(()=>dropPrev(k),6000);}
+    CUR[k]=key;if(LP[k]===key)LP[k]=null;
+    for(const kk in liveG)if(kk[0]===k&&kk!==key&&kk!==LP[k])dropLevel(kk);
+    const par=k==='O'?W.photo:W.plan;if(!liveG[key])liveG[key]=el('g',{},par);else if(LP[k])par.appendChild(liveG[key]);
+    liveG[key].classList.remove('hide');if(LP[k])liveG[LP[k]].classList.remove('hide');PEND[key]=PEND[key]||0;
+    const s=tileM(z),n=2**z;
+    // recouvrement d'un demi-pixel à l'écran (évite les fentes sans étirer les tuiles), recalculé quand le zoom change
+    const ov=.5/K,ts=s/P0.s,lg=liveG[key];if(!lg._ov||Math.abs(lg._ov/ov-1)>.25){lg._ov=ov;const wh=(ts+ov).toFixed(5);for(const im of lg.children){im.setAttribute('width',wh);im.setAttribute('height',wh);}}const x0=Math.floor((V[0]*P0.s+P0.mx0+W2)/s),x1=Math.floor(((V[0]+V[2])*P0.s+P0.mx0+W2)/s);
     const y0=Math.floor((W2-(P0.my1-V[1]*P0.s))/s),y1=Math.floor((W2-(P0.my1-(V[1]+V[3])*P0.s))/s);
     if((x1-x0+1)*(y1-y0+1)>400)return;
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>=n||y>=n)continue;const id=key+'_'+x+'_'+y;if(made.has(id))continue;made.add(id);
       const [lay,f]=WMTS[k];const href=`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${lay}&STYLE=normal&FORMAT=${f}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
-      el('image',{href,x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:s/P0.s+.02,height:s/P0.s+.02,preserveAspectRatio:'none'},liveG[key]);}}
+      const im=el('image',{href,x:((x*s-W2)-P0.mx0)/P0.s,y:(P0.my1-(W2-y*s))/P0.s,width:(ts+lg._ov).toFixed(5),height:(ts+lg._ov).toFixed(5),preserveAspectRatio:'none'},lg);
+      PEND[key]++;const done=()=>{im.removeEventListener('load',done);im.removeEventListener('error',done);tileDone(key);};im.addEventListener('load',done);im.addEventListener('error',done);}
+    if(LP[k]&&!PEND[key])dropPrev(k);}
   function drawTiles(){const A=act();
     for(const k of ['O','P']){const on=A.has(k==='O'?'photo':'plan');
       if(!on){for(const key in tg)if(key[0]===k)tg[key].classList.add('hide');for(const key in liveG)if(key[0]===k)liveG[key].classList.add('hide');continue;}
