@@ -119,9 +119,12 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 #map.photo .parc{stroke:#ffe082}
 .parc:hover{fill:#d6127e22}
 .parc.on{stroke:var(--sel)!important;stroke-width:2.8;fill:#d6127e2e}
-.epl{fill:none;stroke:#37474f;stroke-width:2.2;stroke-dasharray:12 4 3 4;vector-effect:non-scaling-stroke;pointer-events:none}
-#map.photo .epl{stroke:#fff}
+.epl{fill:none;stroke:#263238;stroke-width:2.2;stroke-dasharray:12 4 3 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.eplc{fill:none;stroke:#fff;stroke-opacity:.9;stroke-width:5;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+#map.photo .epl{stroke:#fff}#map.photo .eplc{stroke:#111;stroke-opacity:.75}
+#map .cl{display:none}
 .gmz{pointer-events:none}
+.za{stroke-width:1.3;vector-effect:non-scaling-stroke;fill-opacity:.5;cursor:pointer}.za:hover,.za.on{stroke:var(--sel)!important;stroke-width:2.6;fill-opacity:.7}
 .gmline{fill:none;stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .geo{stroke:rgba(40,40,40,.35);stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
 #map .geolg.hl .geo{opacity:.18}#map .geolg.hl .geo.hi{opacity:1;stroke:#000;stroke-width:1.4}
@@ -129,8 +132,8 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
 .gleg li{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:3px 4px;border-radius:6px;font-size:14px;line-height:1.3}
 .gleg li:hover,.gleg li.on{background:var(--rule)}.gleg .sw{flex:0 0 18px;height:14px;margin-top:2px;border:1px solid rgba(0,0,0,.25)}
 .gleg b{white-space:nowrap}.gleg li>span:nth-child(2){flex:1 1 auto;min-width:0}.gleg .ha{flex:0 0 auto;margin-left:6px;color:var(--muted);white-space:nowrap;font-size:13px}
-#map .etx text{font-weight:800;fill:#37474f;letter-spacing:.02em}
-#map.photo .etx text{fill:#fff}
+#map .etx text{font-weight:800;fill:#1c262b;stroke:#fff;stroke-opacity:.95;letter-spacing:.02em}
+#map.photo .etx text{fill:#fff;stroke:#111;stroke-opacity:.85}
 #map .dlab text{font-weight:800;letter-spacing:.18em;fill:var(--mute);font-style:italic}
 #map.photo .dlab text{fill:#fff}
 .hide{display:none}
@@ -226,6 +229,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Cadastre</b> : Parcellaire Express de l'IGN, Meuse seulement, chargé au zoom. Contenance cadastrale, pas surface mesurée. <b>Géomarché</b> : tes secteurs v9 (Meuse seulement), limites recalées sur la géologie BRGM là où deux secteurs voisins ont des sols différents ; les limites peuvent donc couper une commune. Parts et surfaces communales par secteur calculées sur tracés simplifiés. <b>Géologie</b> : carte géologique harmonisée de la Meuse au 1/50 000 (BRGM, BD Charm-50, version 2019), tracés simplifiés à environ 6 m ; dans les fiches parcelles, la part de chaque formation est estimée par échantillonnage.</p>
   <p><b>Fonds</b> : Plan IGN et orthophotographie IGN chargés en direct depuis la Géoplateforme : nets jusqu'au niveau de la parcelle, une connexion internet est nécessaire. Le lien Géoportail de chaque fiche ouvre le cadastre officiel. Limites communales et intercommunales : IGN Admin Express 2026.</p>
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
+  <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
   <p><b>Fréquentation</b> : nombre de visites compté par GoatCounter, sans cookie ni donnée personnelle.</p>
 </section>
 
@@ -247,6 +251,7 @@ const GROUPS=[
  ['Paysage et patrimoine',[['prp','Paysages remarquables','pr',1],['pp','Plans de paysage'],['un','UNESCO Grande Guerre',null,0,['un','unt']],['inpg','Sites géologiques']]],
  ['Labels',[['pnr','Parcs naturels régionaux'],['ramsar','Sites Ramsar']]],
  ['Activités',[['q','Carrières en activité'],['wind','Éoliennes','#263238']]],
+ ['Énergies renouvelables (ZAER)',[['zaer_EOLIEN','Éolien','#1e88e5'],['zaer_SOLAIRE_PV','Solaire photovoltaïque','#f9a825'],['zaer_SOLAIRE_THERMIQUE','Solaire thermique','#ef6c00'],['zaer_GEOTHERMIE','Géothermie','#8e24aa'],['zaer_BIOMASSE','Biomasse','#2e7d32'],['zaer_BIOMETHANE','Biométhane (méthanisation)','#6d4c41'],['zaer_HYDROELECTRICITE','Hydroélectricité','#00838f',0,['zaer_HYDROELECTRICITE','zaer_AEROTHERMIE']]]],
  ['Repères',[['cad','Cadastre (au zoom, Meuse)','#8d6e4a',1],['epci','Communautés de communes','#37474f',1],['com','Limites communales','line',1]]]];
 const ORDER=['znieff1','znieff2','zsc','zps','apb','aphn','rnn','rnr','rb','rncfs','sc','si','un','unt','pnr','ramsar','pp','inpg','q'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -272,7 +277,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const defs=el('defs',{},svg);
   const pat=el('pattern',{id:'hatch',width:60,height:60,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
   el('line',{x1:0,y1:0,x2:0,y2:60,style:'stroke:var(--pr);stroke-width:10;stroke-opacity:.45'},pat);
-  const G={};['nb','land','tiles','live','gm','geol','gml2','veil','zbig','com','epl','zsmall','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
+  const G={};['nb','land','tiles','live','gm','geol','gml2','veil','zbig','com','epl','zsmall','zaer','prp','eau','riv','ens','e54','dot','wind','cad','dep','txt','ctx','etx','dlab'].forEach(k=>G[k]=el('g',{},svg));
   ['txt','ctx','etx','dlab'].forEach(k=>G[k].setAttribute('text-anchor','middle'));G.dlab.classList.add('dlab');G.ctx.classList.add('ctx');G.etx.classList.add('etx');
   el('rect',{x:-6000,y:-6000,width:16000,height:16000,style:'fill:var(--out)'},G.nb);
   D.nb.forEach(n=>el('path',{d:n.p,class:'nb'},G.nb));
@@ -286,7 +291,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     while((m=re.exec(d))){if(m[1]==='M'){x=+m[2];y=+m[3];cur=[[x/sc,y/sc]];rs.push(cur);}else if(m[1]==='l'){x+=+m[2];y+=+m[3];cur.push([x/sc,y/sc]);}}return rs;}
   function loadGeol(){if(geoP)return geoP;geoP=fetch('geol.json').then(r=>r.json()).then(J=>{
       const g=el('g',{transform:`scale(${1/J.sc})`},gIn);
-      J.p.forEach((p,i)=>{const f=J.f[p[0]];el('path',{d:p[1],class:'geo','data-gf':p[0],style:`fill:${f.n==='hydro'?'#cfe3f2':f.c}`},g);});
+      J.p.forEach((p,i)=>{const f=J.f[p[0]];const e=el('path',{d:p[1],class:'geo','data-gf':p[0],style:`fill:${f.n==='hydro'?'#cfe3f2':f.c}`},g);reg(e,p[2]);});
       GEO={f:J.f,p:J.p.map(p=>({f:p[0],bb:p[2],rs:null,d:p[1]})),sc:J.sc,sel:el('g',{transform:`scale(${1/J.sc})`},gIn)};
       const ul=document.getElementById('geol');
       ul.innerHTML=J.f.map((f,i)=>f.n==='hydro'?'':`<li data-gi="${i}"><span class="sw" style="background:${f.c}"></span><span><b>${esc(f.n)}</b> ${esc(f.d)}</span><span class="ha">${fmt(f.a)} ha</span></li>`).join('');
@@ -365,12 +370,26 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     document.getElementById('attr').textContent=b==='geol'?'Carte géologique harmonisée 1/50 000 © BRGM · limites © IGN':b==='gm'?'Géomarché (Meuse), limites calées sur la géologie BRGM 1/50 000 · limites © IGN':b==='simple'?'Limites © IGN':b==='plan'?'Plan IGN © IGN – Géoplateforme':'Orthophoto © IGN – Géoplateforme';drawTiles();}
   document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener('change',e=>setBase(e.target.value)));
   // couches de données
+  // zones d'accélération des énergies renouvelables (ZAER), chargées à la demande
+  const ZACOL={EOLIEN:'#1e88e5',SOLAIRE_PV:'#f9a825',SOLAIRE_THERMIQUE:'#ef6c00',GEOTHERMIE:'#8e24aa',BIOMASSE:'#2e7d32',BIOMETHANE:'#6d4c41',HYDROELECTRICITE:'#00838f',AEROTHERMIE:'#00838f'};
+  const ZAG={};Object.keys(ZACOL).forEach(f=>{ZAG[f]=el('g',{class:'hide'},G.zaer);});
+  let ZA=null,zaP=null;
+  function loadZaer(){if(zaP)return zaP;zaP=fetch('zaer.json').then(r=>r.json()).then(J=>{ZA=J;
+      J.z.forEach((z,i)=>{const c=ZACOL[z.f]||'#757575';const e=el('path',{d:z.p,class:'za','data-za':i,style:`fill:${c};stroke:${c}`},ZAG[z.f]||ZAG.AEROTHERMIE);reg(e,z.bb);});
+      cull();return J;}).catch(e=>{zaP=null;throw e;});return zaP;}
+  function showZa(i){const z=ZA&&ZA.z[i];if(!z)return;clearOn();G.zaer.querySelector(`[data-za="${i}"]`)?.classList.add('on');
+    const fil=(ZA.fil[z.f]||z.f||'Filière non précisée')+(z.t?' '+z.t:'');const com=D.com.find(c=>c.c===z.cog);
+    card.innerHTML=`<p class="k">Zone d'accélération des énergies renouvelables</p><h3><span class="sw" style="background:${ZACOL[z.f]||'#757575'};display:inline-block;vertical-align:-2px;width:16px;height:12px"></span> ${esc(z.n||'ZAER sans nom')}</h3><p class="k">${esc(fil)}</p><ul>`+
+      (com?`<li>Commune : <a href="#" class="lnk" data-go-c="${esc(com.c)}">${esc(com.n)}</a></li>`:(z.cog?`<li>Commune (INSEE) : ${esc(z.cog)}</li>`:''))+
+      (z.u?`<li>Usage du sol : ${esc(z.u)}</li>`:'')+`<li>Surface : environ ${z.ha<1?fmt(Math.round(z.ha*10000))+' m²':fmt(z.ha,1)+' ha'}</li>`+(z.v?`<li>Arrêtée le ${esc(z.v.split('-').reverse().join('/'))}</li>`:'')+'</ul>'+
+      (z.m?`<p class="muted">${esc(z.m)}</p>`:'')+`<p class="muted">Source : ${esc(ZA.src)}, extrait le ${esc(ZA.maj.split('-').reverse().join('/'))}. La Meurthe-et-Moselle et la Moselle n'y publient pas leurs zones.</p>`+acts((z.bb[0]+z.bb[2])/2,(z.bb[1]+z.bb[3])/2,17);
+    copyText=`ZAER ${fil} : ${z.n}${com?' – '+com.n:''}${z.u?' ('+z.u+')':''}.`;if(window.innerWidth<900)card.scrollIntoView({behavior:'smooth',block:'start'});}
   const zEls=new Map();
   Z.forEach(z=>{const s=ZS[z.k];if(!s)return;const big=s[4];
     const p=el('path',{d:z.p,class:'z '+(big?'zo':''),'data-z':z.i,style:`stroke:${s[0]};fill:${s[1]};fill-opacity:${s[2]};stroke-width:${big?2:1.2};${s[3]?'stroke-dasharray:'+s[3]:''}`},big?G.zbig:G.zsmall);
     zEls.set(z.i,p);});
   D.com.forEach(c=>el('path',{d:c.p,class:'com','data-c':c.c},G.com));
-  D.epci.forEach(e=>{el('path',{d:e.p,class:'epl'},G.epl);const t=el('text',{x:e.x,y:e.y},G.etx);t.textContent=e.n;});
+  D.epci.forEach(e=>el('path',{d:e.p,class:'eplc'},G.epl));D.epci.forEach(e=>{el('path',{d:e.p,class:'epl'},G.epl);const t=el('text',{x:e.x,y:e.y},G.etx);t.textContent=e.n;});
   D.deplines.forEach(d=>el('path',{d:d.p,class:'dpl'},G.dep));
   el('path',{d:D.dep,class:'depl'},G.dep);
   D.pr.forEach(p=>el('path',{d:p.p,class:'prp','data-id':p.id},G.prp));
@@ -388,7 +407,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   const swatch=(key,c)=>{if(c==='pr')return '<span class="sw" style="border:2px dashed var(--pr)"></span>';if(c==='line')return '<span class="sw" style="border:1px solid var(--line)"></span>';
     if(c)return `<span class="sw" style="background:${c}${key==='riv'?';height:4px':''}"></span>`;const s=ZS[key]||ZS.rnr;
     return `<span class="sw" style="border:2px ${s[3]?'dashed':'solid'} ${s[0]};background:${s[1]==='none'?'transparent':s[1]}${s[1]==='none'?'':';opacity:.85'}"></span>`;};
-  layersBox.innerHTML=GROUPS.map(([g,items],gi)=>`<details class="grp" data-g="${gi}"${gi===0||gi===7?' open':''}><summary><input type="checkbox" class="all" aria-label="Tout ${esc(g)}"> ${esc(g)}</summary><div class="items">`+
+  layersBox.innerHTML=GROUPS.map(([g,items],gi)=>`<details class="grp" data-g="${gi}"${g==='ENS'||g==='Repères'?' open':''}><summary><input type="checkbox" class="all" aria-label="Tout ${esc(g)}"> ${esc(g)}</summary><div class="items">`+
     items.map(([key,lab,c,on,keys])=>`<label><input type="checkbox" data-l="${key}" data-keys="${(keys||[key]).join(',')}" ${on?'checked':''}> ${swatch(key,c)} ${esc(lab)}</label>`).join('')+'</div></details>').join('');
   const syncAll=()=>layersBox.querySelectorAll('details.grp').forEach(d=>{const cs=[...d.querySelectorAll('.items input')];const n=cs.filter(c=>c.checked).length;const a=d.querySelector('.all');a.checked=n===cs.length;a.indeterminate=n>0&&n<cs.length;});
   layersBox.addEventListener('click',e=>{if(e.target.classList.contains('all'))e.stopPropagation();});
@@ -397,7 +416,8 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   function applyVis(){const ks=new Set();layersBox.querySelectorAll('.items input:checked').forEach(i=>i.dataset.keys.split(',').forEach(k=>ks.add(k)));
     G.ens.classList.toggle('hide',!ks.has('ens'));G.dot.classList.toggle('hide',!ks.has('ens'));G.e54.classList.toggle('hide',!ks.has('ens54'));G.riv.classList.toggle('hide',!ks.has('riv'));G.prp.classList.toggle('hide',!ks.has('prp'));
     G.wind.classList.toggle('hide',!ks.has('wind'));G.com.classList.toggle('hide',!ks.has('com'));G.epl.classList.toggle('hide',!ks.has('epci'));
-    zEls.forEach((p,i)=>p.classList.toggle('hide',!ks.has(Z[i].k)));setVB();}
+    zEls.forEach((p,i)=>p.classList.toggle('hide',!ks.has(Z[i].k)));
+    const zon=[...ks].filter(k=>k.startsWith('zaer_'));if(zon.length)loadZaer().catch(()=>{});for(const f in ZAG)ZAG[f].classList.toggle('hide',!ks.has('zaer_'+f));setVB();}
   const ensureOn=k=>{const i=[...layersBox.querySelectorAll('.items input')].find(x=>x.dataset.keys.split(',').includes(k));if(i&&!i.checked){i.checked=true;syncAll();applyVis();}};
   // cadastre
   const CAD=new Map(),cadLoading=new Map(),CADG=new Map();const hint=document.getElementById('hint');const CADMAX=140;
@@ -413,6 +433,12 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     cadLoading.set(code,pr);return pr;}
   function cadUpdate(){const on=lay('cad');const vw=visW();const show=on&&vw<CADMAX;G.cad.classList.toggle('hide',!show);hint.style.display=on&&!show&&vw<420?'block':'none';
     if(!show)return;for(const c of D.com){if(D.cad[c.c]===undefined)continue;const b=c.bb;const out=b[0]>V[0]+V[2]||b[2]<V[0]||b[1]>V[1]+V[3]||b[3]<V[1];const g=CADG.get(c.c);if(g)g.classList.toggle('hide',out);if(out)continue;ensureCommune(c.c).catch(()=>{});}}
+  // n'afficher que ce qui est dans la vue (+ marges) : moins de travail à chaque redessin quand on est zoomé
+  const CULL=[];
+  const bbD=d=>{if(/[a-ln-y]/.test(d))return null;const n=d.match(/-?\d+(?:\.\d+)?/g);if(!n||n.length<4)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i+1<n.length;i+=2){const x=+n[i],y=+n[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return [x0,y0,x1,y1];};
+  const reg=(e,bb)=>{bb=bb||bbD(e.getAttribute('d')||'');if(bb)CULL.push({e,bb,off:false});};
+  function cull(){const x0=V[0],y0=V[1],x1=V[0]+V[2],y1=V[1]+V[3];for(const c of CULL){const b=c.bb;const off=b[0]>x1||b[2]<x0||b[1]>y1||b[3]<y0;if(off!==c.off){c.off=off;c.e.classList.toggle('cl',off);}}}
+  [G.gm,G.com,G.prp,G.riv,G.ens,G.e54].forEach(g=>g.querySelectorAll('path').forEach(e=>reg(e)));zEls.forEach(e=>reg(e));
   // vue
   const norm4=()=>{const ar=CW/CH;let [x,y,w,h]=V;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;V=[cx-w/2,cy-h/2,w,h];};
   let commitT=0,raf=0,lastCommit=0;
@@ -423,9 +449,10 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
     const rw=(3.4/K).toFixed(2),sw=(1.2/K).toFixed(2);for(const c of G.wind.children){c.setAttribute('r',rw);c.setAttribute('stroke-width',sw);}
     pat.setAttribute('width',(7/K).toFixed(2));pat.setAttribute('height',(7/K).toFixed(2));pat.firstChild.setAttribute('y2',(7/K).toFixed(2));pat.firstChild.style.strokeWidth=(1.3/K).toFixed(2);
     G.ctx.setAttribute('font-size',(11/K).toFixed(2));G.ctx.setAttribute('stroke-width',(3/K).toFixed(2));
-    G.etx.setAttribute('font-size',(14/K).toFixed(2));G.dlab.setAttribute('font-size',(15/K).toFixed(2));G.dlab.setAttribute('stroke-width',(4/K).toFixed(2));G.etx.setAttribute('stroke-width',(3.5/K).toFixed(2));}
+    G.etx.setAttribute('font-size',(15/K).toFixed(2));G.dlab.setAttribute('font-size',(15/K).toFixed(2));G.dlab.setAttribute('stroke-width',(4/K).toFixed(2));G.etx.setAttribute('stroke-width',(5/K).toFixed(2));}
     const w=visW();
-    G.ctx.classList.toggle('hide',w>320);G.dlab.classList.toggle('hide',w<250);G.txt.classList.toggle('hide',w<=320);G.etx.classList.toggle('hide',w>1100||w<60||!lay('epci'));
+    G.ctx.classList.toggle('hide',w>320);G.dlab.classList.toggle('hide',w<250);G.txt.classList.toggle('hide',w<=320);G.etx.classList.toggle('hide',w>1400||w<60||!lay('epci'));
+    cull();
     drawTiles();cadUpdate();};
   // pendant un geste : on décale l'image déjà dessinée (rapide), on redessine quand le geste se pose
   const frame=()=>{raf=0;if(!RV)return setVB();norm4();const s=RV[2]/V[2],k=CW/RV[2];
@@ -561,7 +588,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   pgo.addEventListener('click',locate);pn.addEventListener('keydown',e=>{if(e.key==='Enter')locate();});
   // survol et clic
   let moved=false,drag=null;const pts=new Map();let pinch=null;
-  const nameOf=d=>{if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
+  const nameOf=d=>{if(d.za!==undefined&&ZA){const z=ZA.z[+d.za];return z?`ZAER ${(ZA.fil[z.f]||z.f).toLowerCase()} : ${z.n}`:'';}if(d.pc){const [c,i]=d.pc.split(':');const P=CAD.get(c)?.[+i];return P?`Parcelle ${(P.ab?P.ab+' ':'')+P.s} ${P.n} · ${fmt(P.ct)} m²`:'';}
     return d.e?ENS.get(d.e).n:d.e54?E54.get(d.e54).n:d.r?RIV.get(d.r).n:d.z?LAB[Z[+d.z].k]+' – '+Z[+d.z].n:d.w?'Parc éolien '+WIND[+d.w].n:d.c?label(COM.get(d.c)):'';};
   svg.addEventListener('pointermove',ev=>{if(pts.size)return;let s=nameOf(ev.target.dataset);if(base==='geol'&&GEO){const p=toVB(ev);const f=geoAt(p.x,p.y);if(f&&f.n!=='hydro')s=(s?s+' · ':'')+f.n+' – '+f.d;}
     if(s){const r=mapbox.getBoundingClientRect();tip.textContent=s;tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}else tip.style.display='none';});
@@ -569,7 +596,7 @@ Promise.all([fetch('data.json').then(r=>r.json()),fetch('zon.json').then(r=>r.js
   svg.addEventListener('click',ev=>{if(moved)return;const d=ev.target.dataset;
     if(base==='gm'&&!d.pc){const p=toVB(ev);const g=gmAt(p.x,p.y);if(g){showSector(g);return;}}
     if(base==='geol'){const p=toVB(ev);showGeoPoint(p.x,p.y,{...d}).catch(()=>{});return;}
-    if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.c)showCom(d.c,false);});
+    if(d.pc){const [c,i]=d.pc.split(':');showParc(c,+i);}else if(d.e)showEns(d.e);else if(d.e54)showE54(d.e54);else if(d.r)showRiv(d.r);else if(d.z)showZ(+d.z);else if(d.w)showW(+d.w);else if(d.za!==undefined)showZa(+d.za);else if(d.c)showCom(d.c,false);});
   // zoom et déplacement
   function zoomTo(x,y,w,h){const ar=VW/VH||.6;const cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;w*=F;h*=F;V=[cx-w/2,cy-h/2,w,h];setVB();}
   function zoomAt(f,cx,cy){const nw=Math.min(Math.max(V[2]*f,(LIVE?.4:3)*F),Math.max(V0[2],V0[3]*VW/VH)*1.5*F),k=nw/V[2];V=[cx-(cx-V[0])*k,cy-(cy-V[1])*k,V[2]*k,V[3]*k];moveView();}
