@@ -41,7 +41,7 @@ h2::before{content:"→ ";color:var(--pr)}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;z-index:20;display:none;pointer-events:none}
 .lcol{position:absolute;left:10px;top:62px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .ovp{position:relative}
-.ovt{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.ovt{display:flex;align-items:center;justify-content:center;padding:0;width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .ovp.open .ovt{display:none}.ovb{display:none}
 .ovp.open .ovb{display:flex;flex-direction:column;gap:10px;width:250px;padding:12px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:14px}
 .ovh{display:flex;justify-content:space-between;align-items:center}.ovh button{border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
@@ -195,7 +195,7 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
       </div>
     </div>
     <button id="zfull" class="ovt" type="button" aria-label="Plein écran" title="Plein écran">⤢</button>
-    <button id="zlink" class="ovt" type="button" aria-label="Copier le lien vers cette vue" title="Copier le lien vers cette vue (fonds, couches, cadrage, sélection)">🔗</button>
+    <button id="zlink" class="ovt" type="button" aria-label="Copier le lien vers cette vue" title="Copier le lien vers cette vue (fonds, couches, cadrage, sélection)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg></button>
     </div>
     <div class="attr" id="attr"></div>
     <div id="tip"></div>
@@ -275,10 +275,11 @@ svg text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--land);s
   <p><b>Croisements</b> : un zonage est rattaché à une commune dès 1 ha de recoupement, surface indiquée. « Contact en limite » signale moins de 0,5 % de la commune, souvent un décalage entre tracés. Les tracés sont simplifiés à quelques dizaines de mètres : pour un acte ou un avis, vérifie toujours sur la couche d'origine.</p>
   <p><b>PLU et cartes communales</b> : Géoportail de l'urbanisme, interrogé en direct sur la Géoplateforme IGN. Une commune sans document publié est probablement au règlement national d'urbanisme : à vérifier en mairie. <b>Cultures PAC</b> : registre parcellaire graphique anonymisé 2025 (ASP), en direct ; la parcelle culturale n'est pas la parcelle cadastrale.</p>
   <p><b>Ventes DVF</b> : demandes de valeurs foncières géolocalisées 2021 à 2024 (DGFiP, Etalab), Meuse. Retenues : ventes sans bâti, d'au moins 0,3 ha, à 90 % en terres ou prés, entre 500 et 40 000 €/ha. Prix total divisé par la surface, loué et libre confondus. Les médianes par secteur ne comptent que les ventes d'au moins 0,5 ha.</p>
-  <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton 🔗 la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
+  <p><b>Lien et sélection</b> : l'adresse de la page garde le cadrage, les fonds, les couches et la sélection ; le bouton lien, à gauche de la carte, la copie. Maj + clic (ou Ctrl/Cmd + clic) sur des parcelles en fait une sélection, avec fiche cumulée et export CSV.</p>
   <p><b>ZAER</b> : zones d'accélération des énergies renouvelables arrêtées par les référents préfectoraux (portail EnR, diffusion IGN Géoplateforme), extraites le 22/12/2026 sur la Meuse et 30 km autour. La Meurthe-et-Moselle et la Moselle ne les publient pas dans ce jeu national.</p>
-  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.5.0</b> · 22/12/2026</summary>
+  <details class="ver" style="margin-top:14px;font-size:14px"><summary class="muted"><b>Version 2.5.1</b> · 22/12/2026</summary>
     <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b>2.5.1</b> (22/12/2026) : icône du lien centrée.</li>
       <li><b>2.5.0</b> (22/12/2026) : PLU et cartes communales ; cultures PAC 2025 ; ventes de terres DVF 2021-2024 avec médianes par secteur ; lien partageable ; sélection de plusieurs parcelles avec fiche cumulée et CSV.</li>
       <li><b>2.4.1</b> (22/12/2026) : boutons + et − retirés ; bouton plein écran à gauche, menu du plein écran collé au bord droit.</li>
       <li><b>2.4.0</b> (22/12/2026) : superposition de plusieurs fonds, ordre au glisser-déposer et opacité par fond.</li>
